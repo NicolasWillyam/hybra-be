@@ -9,16 +9,16 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from './guards/jwt-auth-guard';
 import { ListSessionsUseCase } from '../../application/use-cases/list-sessions.use-case';
 import { GetSessionUseCase } from '../../application/use-cases/get-session.use-case';
 import { RevokeSessionUseCase } from '../../application/use-cases/revoke-session.use-case';
 import { RevokeOtherSessionsUseCase } from '../../application/use-cases/revoke-other-sessions.use-case';
-import { CurrentUser } from './decorators/current-user.decorator';
 import { type AuthenticatedUser } from '../../application/models/authenticated-user';
 import { ListSessionsDto } from '../dto/list-sessions.dto';
 import { SessionListResponseDto } from '../dto/session-list-response.dto';
 import { SessionResponseDto } from '../dto/session-response.dto';
+import { CurrentUser } from '../http/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../http/guards/jwt-auth-guard';
 
 @Controller('sessions')
 @UseGuards(JwtAuthGuard)

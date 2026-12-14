@@ -13,6 +13,10 @@ import { ForbiddenError } from '../../../../shared/application/errors/forbidden.
 import { AuditLog } from '../../../audit-log/domain/entities/audit-log';
 import { AuditAction } from '../../../audit-log/domain/constants/audit-action';
 import { DeviceNotFoundError } from '../errors/device-not-found.error';
+import {
+  DEVICE_REPOSITORY,
+  type DeviceRepository,
+} from '../../domain/repositories/device.repository';
 
 @Injectable()
 export class RevokeDeviceUseCase {
@@ -20,25 +24,24 @@ export class RevokeDeviceUseCase {
     @Inject(UNIT_OF_WORK)
     private readonly unitOfWork: UnitOfWork,
 
-    @Inject(ID_GENERATOR)
-    private readonly idGenerator: IdGenerator,
+    @Inject(DEVICE_REPOSITORY)
+    private readonly deviceRepository: DeviceRepository,
 
     private readonly authorizationService: AuthorizationService,
+
+    @Inject(ID_GENERATOR)
+    private readonly idGenerator: IdGenerator,
   ) {}
 
   async execute(input: {
     currentUserId: string;
     deviceId: string;
   }): Promise<void> {
-    const device = await this.unitOfWork.execute(async (repositories) => {
-      const device = await repositories.devices.findById(input.deviceId);
+    const device = await this.deviceRepository.findById(input.deviceId);
 
-      if (!device) {
-        throw new DeviceNotFoundError();
-      }
-
-      return device;
-    });
+    if (!device) {
+      throw new DeviceNotFoundError();
+    }
 
     const isOwner = device.getUserId() === input.currentUserId;
 
@@ -56,14 +59,12 @@ export class RevokeDeviceUseCase {
     await this.unitOfWork.execute(async (repositories) => {
       await repositories.devices.revoke(device.getId());
 
-      const revokedSessionCount =
-        await repositories.sessions.revokeAllByDeviceId(
-          device.getId(),
-          isOwner ? 'device_revoked' : 'admin_device_revoked',
-        );
+      await repositories.sessions.revokeAllByDeviceId(
+        device.getId(),
+        isOwner ? 'device_revoked' : 'admin_device_revoked',
+      );
 
-      const revokedTokenCount =
-        await repositories.sessionTokens.revokeAllByDeviceId(device.getId());
+      await repositories.sessionTokens.revokeAllByDeviceId(device.getId());
 
       await repositories.auditLogs.save(
         AuditLog.create({

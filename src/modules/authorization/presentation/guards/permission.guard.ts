@@ -11,6 +11,7 @@ import { AuthorizationService } from '../../application/services/authorization.s
 
 import { REQUIRED_PERMISSION_KEY } from '../decorators/require-permission.decorator';
 import { AuthenticatedRequest } from '../../../auth/presentation/http/guards/jwt-auth-guard';
+import { AuthenticatedUser } from '../../../auth/application/types/authenticated-user';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -21,29 +22,41 @@ export class PermissionGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const permission = this.reflector.getAllAndOverride<string>(
+    const requiredPermission = this.reflector.getAllAndOverride<string>(
       REQUIRED_PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
 
-    if (!permission) {
+    if (!requiredPermission) {
       return true;
     }
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
 
-    const user = request.user;
+    const user = request.user as AuthenticatedUser;
 
     if (!user) {
       throw new ForbiddenException('User is not authenticated');
     }
 
-    const allowed = true;
+    const hasPermission = await this.authorizationService.hasPermission(
+      user.userId,
+      requiredPermission,
+    );
 
-    if (!allowed) {
-      throw new ForbiddenException('Insufficient permissions');
+    if (!hasPermission) {
+      throw new ForbiddenException('You do not have the required permission.');
     }
 
+    if (user.authenticationType === 'api_key') {
+      const hasScope = user.apiKeyScopes?.includes(requiredPermission) ?? false;
+
+      if (!hasScope) {
+        throw new ForbiddenException(
+          'The API key does not have the required scope.',
+        );
+      }
+    }
     return true;
   }
 }

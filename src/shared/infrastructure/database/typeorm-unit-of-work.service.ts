@@ -27,6 +27,12 @@ import { PermissionOrmEntity } from '../../../modules/authorization/infrastructu
 import { PermissionRepositoryImpl } from '../../../modules/authorization/infrastructure/persistence/repositories/permission.repository.impl';
 import { AuditLogOrmEntity } from '../../../modules/audit-log/infrastructure/persistence/entities/audit-log.orm-entity';
 import { AuditLogRepositoryImpl } from '../../../modules/audit-log/infrastructure/persistence/repositories/typeorm-audit-log.repository';
+import { VerificationTokenOrmEntity } from '../../../modules/auth/infrastructure/persistence/entities/verification-token.orm-entity';
+import { VerificationTokenRepositoryImpl } from '../../../modules/auth/infrastructure/persistence/repositories/verification-token.repository.impl';
+import { LoginAttemptOrmEntity } from '../../../modules/auth/infrastructure/persistence/entities/login-attempt.orm-entity';
+import { LoginAttemptRepositoryImpl } from '../../../modules/auth/infrastructure/persistence/repositories/login-attempt.resposity.impl';
+import { ApiKeyRepositoryImpl } from '../../../modules/auth/infrastructure/persistence/repositories/api-key.repository.impl';
+import { ApiKeyOrmEntity } from '../../../modules/auth/infrastructure/persistence/entities/api-key.orm-entity';
 
 @Injectable()
 export class TypeOrmUnitOfWork implements UnitOfWork {
@@ -50,6 +56,10 @@ export class TypeOrmUnitOfWork implements UnitOfWork {
           queryRunner.manager.getRepository(UserProfileOrmEntity),
         ),
 
+        verificationTokens: new VerificationTokenRepositoryImpl(
+          queryRunner.manager.getRepository(VerificationTokenOrmEntity),
+        ),
+
         roles: new RoleRepositoryImpl(
           queryRunner.manager.getRepository(RoleOrmEntity),
         ),
@@ -71,15 +81,30 @@ export class TypeOrmUnitOfWork implements UnitOfWork {
         devices: new DeviceRepositoryImpl(
           queryRunner.manager.getRepository(DeviceOrmEntity),
         ),
+
         sessions: new SessionRepositoryImpl(
           queryRunner.manager.getRepository(SessionOrmEntity),
         ),
+
         sessionTokens: new SessionTokenRepositoryImpl(
           queryRunner.manager.getRepository(SessionTokenOrmEntity),
         ),
+
+        loginAttempts: new LoginAttemptRepositoryImpl(
+          queryRunner.manager.getRepository(LoginAttemptOrmEntity),
+        ),
+
+        // TODO
+        // securityEvents: new SecurityEventRepositoryImpl(
+        //   queryRunner.manager.getRepository(LoginAttemptOrmEntity),
+        //   queryRunner.manager.getRepository(SecurityEventOrmEntity),
+        // ),
+
         auditLogs: new AuditLogRepositoryImpl(
           queryRunner.manager.getRepository(AuditLogOrmEntity),
         ),
+
+        apiKeys: new ApiKeyRepositoryImpl(queryRunner.manager),
       };
 
       const result = await work(repositories);

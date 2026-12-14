@@ -17,6 +17,10 @@ export const PermissionCode = {
   ROLES_CREATE: 'roles.create',
   ROLES_UPDATE: 'roles.update',
   ROLES_DELETE: 'roles.delete',
+
+  API_KEYS_READ: 'api_keys.read',
+  API_KEYS_CREATE: 'api_keys.create',
+  API_KEYS_REVOKE: 'api_keys.revoke',
 } as const;
 
 export type PermissionCode =

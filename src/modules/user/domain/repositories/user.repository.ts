@@ -20,5 +20,7 @@ export interface UserRepository {
 
   save(user: User): Promise<User>;
 
+  updatePassword(userId: string, passwordHash: string): Promise<void>;
+
   delete(id: string): Promise<void>;
 }

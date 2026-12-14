@@ -31,6 +31,17 @@ export class RevokeOtherSessionsUseCase {
         input.currentSessionId,
       );
 
+      await repositories.sessions.revokeAllByUserId(
+        input.currentUserId,
+        input.currentSessionId,
+        'user_revoked_all_other_sessions',
+      );
+
+      await repositories.sessionTokens.revokeAllByUserId(
+        input.currentUserId,
+        input.currentSessionId,
+      );
+
       await repositories.auditLogs.save(
         AuditLog.create({
           id: this.idGenerator.generate(),

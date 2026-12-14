@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 
 import {
   UNIT_OF_WORK,
@@ -25,14 +26,20 @@ import {
 import { InvalidCredentialsError } from '../../../../shared/application/errors/invalid-credentials.error';
 
 import { Device, DeviceType } from '../../domain/entities/device.entity';
-
 import { Session } from '../../domain/entities/session.entity';
-
 import { SessionToken } from '../../domain/entities/session-token.entity';
+import { LoginAttempt } from '../../domain/entities/login-attempt.entity';
 
 import { SessionTokenType } from '../../domain/enums/session-token-type.enum';
+import { LoginAttemptResult } from '../../domain/enums/login-attempt-result.enum';
 import { UserStatus } from '../../../user/domain/enums/user-status.enum';
-import { ConfigService } from '@nestjs/config';
+
+import { LoginSecurityService } from '../services/login-security.service';
+import { TooManyLoginAttemptsError } from '../errors/too-many-login-attempts.error';
+
+// TODO: Add SecurityEvent when security event persistence is implemented.
+// import { SecurityEvent } from '../../domain/entities/security-event.entity';
+// import { SecurityEventType } from '../../domain/enums/security-event-type.enum';
 
 export interface LoginInput {
   email: string;
@@ -82,33 +89,98 @@ export class LoginUseCase {
     private readonly refreshTokenGenerator: RefreshTokenGenerator,
 
     private readonly configService: ConfigService,
+
+    private readonly loginSecurityService: LoginSecurityService,
   ) {}
 
   async execute(input: LoginInput): Promise<LoginOutput> {
     const email = input.email.trim().toLowerCase();
+    const ipAddress = input.ipAddress ?? undefined;
+
+    const security = await this.loginSecurityService.check(email, ipAddress);
+
+    if (security.blocked) {
+      await this.recordAttempt({
+        email,
+        ipAddress,
+        userAgent: input.userAgent,
+        result: LoginAttemptResult.ACCOUNT_LOCKED,
+      });
+
+      // TODO: Record SecurityEvent.ACCOUNT_LOCKED when implemented.
+
+      throw new TooManyLoginAttemptsError();
+    }
 
     const user = await this.findUser(email);
 
     if (!user) {
+      await this.recordAttempt({
+        email,
+        ipAddress,
+        userAgent: input.userAgent,
+        result: LoginAttemptResult.USER_NOT_FOUND,
+      });
+
+      // TODO: Record SecurityEvent.LOGIN_FAILED when implemented.
+
       throw new InvalidCredentialsError();
     }
 
     if (user.getStatus() !== UserStatus.ACTIVE) {
+      await this.recordAttempt({
+        userId: user.getId(),
+        email,
+        ipAddress,
+        userAgent: input.userAgent,
+        result: LoginAttemptResult.USER_NOT_FOUND,
+      });
+
+      // TODO: Record SecurityEvent.LOGIN_FAILED when implemented.
+
       throw new InvalidCredentialsError();
     }
 
     const passwordHash = user.getPasswordHash();
 
     if (!passwordHash) {
+      await this.recordAttempt({
+        userId: user.getId(),
+        email,
+        ipAddress,
+        userAgent: input.userAgent,
+        result: LoginAttemptResult.INVALID_PASSWORD,
+      });
+
+      // TODO: Record SecurityEvent.LOGIN_FAILED when implemented.
+
       throw new InvalidCredentialsError();
     }
 
-    const passwordValid = await this.passwordHasher.verify(
+    const valid = await this.passwordHasher.verify(
       input.password,
       passwordHash,
     );
 
-    if (!passwordValid) {
+    if (!valid) {
+      const failures = await this.loginSecurityService.recordFailure(
+        email,
+        ipAddress,
+      );
+
+      await this.recordAttempt({
+        userId: user.getId(),
+        email,
+        ipAddress,
+        userAgent: input.userAgent,
+        result: LoginAttemptResult.INVALID_PASSWORD,
+      });
+
+      // TODO: Record SecurityEvent.LOGIN_FAILED when implemented.
+      // TODO: Record SecurityEvent.ACCOUNT_LOCKED when failure threshold is reached.
+
+      void failures;
+
       throw new InvalidCredentialsError();
     }
 
@@ -186,6 +258,18 @@ export class LoginUseCase {
       };
     });
 
+    await this.loginSecurityService.resetEmail(email);
+
+    await this.recordAttempt({
+      userId: result.userId,
+      email,
+      ipAddress,
+      userAgent: input.userAgent,
+      result: LoginAttemptResult.SUCCESS,
+    });
+
+    // TODO: Record SecurityEvent.LOGIN_SUCCESS when implemented.
+
     const accessToken = await this.accessTokenService.sign({
       sub: result.userId,
       sid: result.sessionId,
@@ -201,6 +285,27 @@ export class LoginUseCase {
   private async findUser(email: string) {
     return this.unitOfWork.execute(async (repositories) => {
       return repositories.users.findByEmail(email);
+    });
+  }
+
+  private async recordAttempt(input: {
+    userId?: string;
+    email: string;
+    ipAddress?: string;
+    userAgent?: string | null;
+    result: LoginAttemptResult;
+  }): Promise<void> {
+    await this.unitOfWork.execute(async (repositories) => {
+      await repositories.loginAttempts.save(
+        LoginAttempt.create({
+          id: this.idGenerator.generate(),
+          userId: input.userId ?? null,
+          email: input.email,
+          ipAddress: input.ipAddress ?? null,
+          userAgent: input.userAgent ?? null,
+          result: input.result,
+        }),
+      );
     });
   }
 

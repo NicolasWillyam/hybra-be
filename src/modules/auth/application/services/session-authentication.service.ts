@@ -6,6 +6,7 @@ import {
 } from '../../domain/repositories/session.repository';
 
 import { InvalidAccessTokenError } from '../errors/invalid-access-token.error';
+import { Session } from '../../domain/entities/session.entity';
 
 @Injectable()
 export class SessionAuthenticationService {
@@ -14,7 +15,7 @@ export class SessionAuthenticationService {
     private readonly sessionRepository: SessionRepository,
   ) {}
 
-  async validateSession(sessionId: string, userId: string): Promise<void> {
+  async validateSession(sessionId: string, userId: string): Promise<Session> {
     const session = await this.sessionRepository.findById(sessionId);
 
     if (!session) {
@@ -32,5 +33,7 @@ export class SessionAuthenticationService {
     if (session.isExpired()) {
       throw new InvalidAccessTokenError();
     }
+
+    return session;
   }
 }

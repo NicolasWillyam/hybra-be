@@ -9,15 +9,15 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from './guards/jwt-auth-guard';
 import { ListDevicesUseCase } from '../../application/use-cases/list-devices.use-case';
 import { GetDeviceUseCase } from '../../application/use-cases/get-device.use-case';
 import { RevokeDeviceUseCase } from '../../application/use-cases/revoke-device.use-case';
-import { CurrentUser } from './decorators/current-user.decorator';
 import { type AuthenticatedUser } from '../../application/models/authenticated-user';
 import { ListDevicesDto } from '../dto/device-list.dto';
 import { DeviceResponseDto } from '../dto/device-response.dto';
 import { DeviceListResponseDto } from '../dto/device-list-response.dto';
+import { JwtAuthGuard } from '../http/guards/jwt-auth-guard';
+import { CurrentUser } from '../http/decorators/current-user.decorator';
 
 @Controller('devices')
 @UseGuards(JwtAuthGuard)

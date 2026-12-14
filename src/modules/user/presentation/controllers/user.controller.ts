@@ -31,6 +31,8 @@ import { GetUserProfileUseCase } from '../../application/use-cases/get-user-prof
 import { UpdateUserProfileDto } from '../http/dtos/update-user-profile.dto';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case';
 import { UpdateUserProfileUseCase } from '../../application/use-cases/update-user-profile.use-case';
+import { ChangePasswordDto } from '../http/dtos/change-password.dto';
+import { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case';
 
 @Controller('users')
 export class UserController {
@@ -48,6 +50,8 @@ export class UserController {
     private readonly getUserProfileUseCase: GetUserProfileUseCase,
 
     private readonly updateUserProfileUseCase: UpdateUserProfileUseCase,
+
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
   ) {}
 
   @Get('me')
@@ -138,6 +142,25 @@ export class UserController {
     });
 
     return UserProfileResponseDto.fromDomain(result.profile);
+  }
+
+  @Patch('me/password')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<void> {
+    try {
+      await this.changePasswordUseCase.execute({
+        userId: user.userId,
+        currentSessionId: user.sessionId,
+        currentPassword: dto.currentPassword,
+        newPassword: dto.newPassword,
+      });
+    } catch (error) {
+      console.log(error);
+    }
   }
 
   @Delete(':id')

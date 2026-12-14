@@ -43,7 +43,7 @@ export class JwtAuthGuard implements CanActivate {
         throw new UnauthorizedException('Invalid access token');
       }
 
-      await this.sessionAuthenticationService.validateSession(
+      const session = await this.sessionAuthenticationService.validateSession(
         payload.sid,
         payload.sub,
       );
@@ -51,8 +51,8 @@ export class JwtAuthGuard implements CanActivate {
       request.user = {
         userId: payload.sub,
         sessionId: payload.sid,
-        // TODO:
-        // deviceId: session.getDeviceId(),
+        deviceId: session.getDeviceId(),
+        authenticationType: 'jwt',
       };
 
       return true;

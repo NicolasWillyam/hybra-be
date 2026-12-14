@@ -82,16 +82,20 @@ export class SessionTokenRepositoryImpl implements SessionTokenRepository {
     );
   }
 
-  async revokeAllBySessionId(sessionId: string): Promise<void> {
-    await this.repository.update(
-      {
-        sessionId,
-        revokedAt: IsNull(),
-      },
-      {
+  async revokeAllBySessionId(sessionId: string): Promise<number> {
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(SessionTokenOrmEntity)
+      .set({
         revokedAt: new Date(),
-      },
-    );
+      })
+      .where('session_id = :sessionId', {
+        sessionId,
+      })
+      .andWhere('revoked_at IS NULL')
+      .execute();
+
+    return result.affected ?? 0;
   }
 
   async revokeAllByDeviceId(deviceId: string): Promise<number> {
@@ -110,6 +114,36 @@ export class SessionTokenRepositoryImpl implements SessionTokenRepository {
         { deviceId },
       )
       .andWhere('revoked_at IS NULL')
+      .execute();
+
+    return result.affected ?? 0;
+  }
+
+  async revokeAllByUserId(
+    userId: string,
+    exceptSessionId: string,
+  ): Promise<number> {
+    const result = await this.repository
+      .createQueryBuilder()
+      .update(SessionTokenOrmEntity)
+      .set({
+        revokedAt: new Date(),
+      })
+      .where(
+        `
+      session_id IN (
+        SELECT id
+        FROM sessions
+        WHERE user_id = :userId
+          AND id != :exceptSessionId
+      )
+    `,
+      )
+      .andWhere('revoked_at IS NULL')
+      .setParameters({
+        userId,
+        exceptSessionId,
+      })
       .execute();
 
     return result.affected ?? 0;

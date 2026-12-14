@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+import { ValidationPipe } from '@nestjs/common';
 
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
 import { AppExceptionFilter } from './shared/infrastructure/http/filters/app-exception.filter';
 
 async function bootstrap() {
@@ -11,8 +11,18 @@ async function bootstrap() {
   const configService = app.get(ConfigService);
 
   const apiPrefix = configService.getOrThrow<string>('app.apiPrefix');
-
   const apiVersion = configService.getOrThrow<string>('app.apiVersion');
+
+  app.enableCors({
+    origin: [
+      'http://localhost:3000',
+      'http://localhost:3001',
+      'http://localhost:3002',
+    ],
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: true,
+  });
 
   app.setGlobalPrefix(`${apiPrefix}/${apiVersion}`);
   app.useGlobalPipes(

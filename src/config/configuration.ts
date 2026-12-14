@@ -41,6 +41,12 @@ export interface AppConfig {
     refreshExpiresIn: StringValue;
   };
 
+  apiKey: {
+    rateLimitMax: number;
+    rateLimitWindowSeconds: number;
+    lastUsedUpdateIntervalSeconds: number;
+  };
+
   cors: {
     origin: string;
   };
@@ -102,6 +108,18 @@ export default () => ({
     accessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN ?? '15m',
     refreshSecret: process.env.JWT_REFRESH_SECRET,
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN ?? '30d',
+  },
+
+  apiKey: {
+    rateLimitMax: Number(process.env.API_KEY_RATE_LIMIT_MAX ?? 100),
+
+    rateLimitWindowSeconds: Number(
+      process.env.API_KEY_RATE_LIMIT_WINDOW_SECONDS ?? 60,
+    ),
+
+    lastUsedUpdateIntervalSeconds: Number(
+      process.env.API_KEY_LAST_USED_UPDATE_INTERVAL_SECONDS ?? 60,
+    ),
   },
 
   cors: {

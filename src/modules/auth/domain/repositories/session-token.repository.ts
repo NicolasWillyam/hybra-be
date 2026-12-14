@@ -19,9 +19,11 @@ export interface SessionTokenRepository {
 
   revoke(id: string, replacedByTokenId?: string): Promise<void>;
 
-  revokeAllBySessionId(sessionId: string): Promise<void>;
+  revokeAllBySessionId(sessionId: string): Promise<number>;
 
   revokeAllByDeviceId(deviceId: string): Promise<number>;
+
+  revokeAllByUserId(userId: string, exceptSessionId: string): Promise<number>;
 
   markReuseDetected(id: string): Promise<void>;
 

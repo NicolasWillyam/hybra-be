@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuditLogOrmEntity } from './infrastructure/persistence/entities/audit-log.orm-entity';
@@ -15,8 +15,8 @@ import { AuthorizationModule } from '../authorization/infrastructure/authorizati
 @Module({
   imports: [
     TypeOrmModule.forFeature([AuditLogOrmEntity]),
+    forwardRef(() => AuthModule),
     SharedModule,
-    AuthModule,
     AuthorizationModule,
   ],
   controllers: [AuditLogController],

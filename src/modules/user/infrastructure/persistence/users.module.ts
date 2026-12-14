@@ -20,6 +20,8 @@ import { DeleteUserUseCase } from '../../application/use-cases/delete-user.use-c
 import { GetUserProfileUseCase } from '../../application/use-cases/get-user-profile.use-case';
 import { UpdateUserProfileUseCase } from '../../application/use-cases/update-user-profile.use-case';
 import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-case';
+import { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case';
+import { SharedModule } from '../../../../shared/shared.module';
 
 @Module({
   imports: [
@@ -30,6 +32,7 @@ import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-c
     ]),
     forwardRef(() => AuthModule),
     forwardRef(() => AuthorizationModule),
+    SharedModule,
   ],
   controllers: [UserController],
   providers: [
@@ -40,6 +43,7 @@ import { UpdateUserUseCase } from '../../application/use-cases/update-user.use-c
     UpdateUserProfileUseCase,
     DeleteUserUseCase,
     GetUserProfileUseCase,
+    ChangePasswordUseCase,
     UserAuthorizationService,
     {
       provide: USER_REPOSITORY,

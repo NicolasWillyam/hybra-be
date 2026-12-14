@@ -67,6 +67,15 @@ export class UserRepositoryImpl implements UserRepository {
     return count > 0;
   }
 
+  async updatePassword(userId: string, passwordHash: string): Promise<void> {
+    await this.repository.update(
+      { id: userId },
+      {
+        passwordHash,
+      },
+    );
+  }
+
   async save(user: User): Promise<User> {
     const entity = UserMapper.toOrm(user);
     const savedEntity = await this.repository.save(entity);
