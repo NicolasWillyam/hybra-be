@@ -88,6 +88,8 @@ export class AuthController {
       userAgent: request.headers['user-agent'],
     });
 
+    console.log(result);
+
     return new AuthTokenResponseDto(result);
   }
 

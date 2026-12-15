@@ -84,7 +84,7 @@ import { RegistrationChallengeOrmEntity } from './infrastructure/persistence/ent
   imports: [
     forwardRef(() => UsersModule),
     forwardRef(() => AuditLogModule),
-    AuthorizationModule,
+    forwardRef(() => AuthorizationModule),
     SharedModule,
 
     TypeOrmModule.forFeature([

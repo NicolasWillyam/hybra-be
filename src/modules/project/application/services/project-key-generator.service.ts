@@ -1,0 +1,49 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import {
+  PROJECT_REPOSITORY,
+  type ProjectRepository,
+} from '../../domain/repositories/project.repository';
+
+@Injectable()
+export class ProjectKeyGeneratorService {
+  constructor(
+    @Inject(PROJECT_REPOSITORY)
+    private readonly projectRepository: ProjectRepository,
+  ) {}
+
+  async generate(projectName: string): Promise<string> {
+    const baseKey = this.toBaseKey(projectName);
+
+    let key = baseKey;
+    let suffix = 1;
+
+    while (await this.projectRepository.existsByKey(key)) {
+      key = `${baseKey}${suffix}`;
+      suffix++;
+    }
+
+    return key;
+  }
+
+  private toBaseKey(name: string): string {
+    const words = name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    let key = words
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase();
+
+    if (!key || !/^[A-Z]/.test(key)) {
+      key = `P${key}`;
+    }
+
+    return key.slice(0, 16);
+  }
+}

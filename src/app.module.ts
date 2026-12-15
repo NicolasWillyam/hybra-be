@@ -12,6 +12,7 @@ import { TypeOrmUnitOfWork } from './shared/infrastructure/database/typeorm-unit
 import { SharedModule } from './shared/shared.module';
 import { AuthorizationModule } from './modules/authorization/infrastructure/authorization.module';
 import { AuditLogModule } from './modules/audit-log/audit-log.module';
+import { ProjectModule } from './modules/project/project.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { AuditLogModule } from './modules/audit-log/audit-log.module';
     UsersModule,
     AuthModule,
     AuthorizationModule,
+    ProjectModule,
     AuditLogModule,
   ],
   providers: [

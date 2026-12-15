@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import { randomUUID } from 'crypto';
 
 const permissions = [
+  // Users
   {
     code: 'users.read',
     resource: 'users',
@@ -32,6 +33,40 @@ const permissions = [
     action: 'manage_roles',
     description: 'Manage user roles',
   },
+
+  // Projects
+  {
+    code: 'projects.read',
+    resource: 'projects',
+    action: 'read',
+    description: 'Read projects',
+  },
+  {
+    code: 'projects.create',
+    resource: 'projects',
+    action: 'create',
+    description: 'Create projects',
+  },
+  {
+    code: 'projects.update',
+    resource: 'projects',
+    action: 'update',
+    description: 'Update projects',
+  },
+  {
+    code: 'projects.delete',
+    resource: 'projects',
+    action: 'delete',
+    description: 'Delete projects',
+  },
+  {
+    code: 'projects.manage_members',
+    resource: 'projects',
+    action: 'manage_members',
+    description: 'Manage project members',
+  },
+
+  // Roles
   {
     code: 'roles.read',
     resource: 'roles',
@@ -52,6 +87,8 @@ const permissions = [
     resource: 'roles',
     action: 'delete',
   },
+
+  // Sessions
   {
     code: 'sessions.read',
     resource: 'sessions',
@@ -64,6 +101,8 @@ const permissions = [
     action: 'revoke',
     description: 'Revoke sessions',
   },
+
+  // Audit logs
   {
     code: 'audit_logs.read',
     resource: 'audit_logs',
@@ -89,9 +128,7 @@ const roles = [
 
 export async function seedAuthorization(dataSource: DataSource): Promise<void> {
   const permissionRepository = dataSource.getRepository('permissions');
-
   const roleRepository = dataSource.getRepository('roles');
-
   const rolePermissionRepository = dataSource.getRepository('role_permissions');
 
   for (const permission of permissions) {
@@ -115,15 +152,11 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
   }
 
   const userRole = await roleRepository.findOne({
-    where: {
-      code: 'user',
-    },
+    where: { code: 'user' },
   });
 
   const adminRole = await roleRepository.findOne({
-    where: {
-      code: 'admin',
-    },
+    where: { code: 'admin' },
   });
 
   if (!userRole || !adminRole) {
@@ -132,11 +165,16 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
 
   const allPermissions = await permissionRepository.find();
 
-  const userPermissions = allPermissions.filter((permission) =>
-    ['users.read', 'sessions.read'].includes(permission.code),
-  );
+  const userPermissionCodes = [
+    'users.read',
+    'sessions.read',
+    'projects.create',
+    'projects.read',
+  ];
 
-  const adminPermissions = allPermissions;
+  const userPermissions = allPermissions.filter((permission) =>
+    userPermissionCodes.includes(permission.code),
+  );
 
   for (const permission of userPermissions) {
     await rolePermissionRepository.upsert(
@@ -148,7 +186,7 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
     );
   }
 
-  for (const permission of adminPermissions) {
+  for (const permission of allPermissions) {
     await rolePermissionRepository.upsert(
       {
         roleId: adminRole.id,

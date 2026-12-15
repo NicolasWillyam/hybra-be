@@ -37,6 +37,7 @@ import { PermissionController } from '../presentation/http/permission.controller
 import { RolePermissionController } from '../presentation/http/role-permission.controller';
 import { PERMISSION_REPOSITORY } from '../domain/repositories/permission.repository';
 import { ROLE_PERMISSION_REPOSITORY } from '../domain/repositories/role-permission.repository';
+import { AssignDefaultRoleToUserUseCase } from '../application/use-cases/assign-default-role-to-user.use-case';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { ROLE_PERMISSION_REPOSITORY } from '../domain/repositories/role-permissi
     ListRolesUseCase,
     UpdateRoleUseCase,
     DeleteRoleUseCase,
+    AssignDefaultRoleToUserUseCase,
 
     GetUserRolesUseCase,
     AssignRoleToUserUseCase,
@@ -128,6 +130,8 @@ import { ROLE_PERMISSION_REPOSITORY } from '../domain/repositories/role-permissi
     AUTHORIZATION_REPOSITORY,
     AuthorizationService,
     PermissionGuard,
+    AssignRoleToUserUseCase,
+    AssignDefaultRoleToUserUseCase,
   ],
 })
 export class AuthorizationModule {}

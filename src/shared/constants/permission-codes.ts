@@ -21,6 +21,12 @@ export const PermissionCode = {
   API_KEYS_READ: 'api_keys.read',
   API_KEYS_CREATE: 'api_keys.create',
   API_KEYS_REVOKE: 'api_keys.revoke',
+
+  PROJECTS_READ: 'projects.read',
+  PROJECTS_CREATE: 'projects.create',
+  PROJECTS_UPDATE: 'projects.update',
+  PROJECTS_DELETE: 'projects.delete',
+  PROJECTS_MANAGE_MEMBERS: 'projects.manage_members',
 } as const;
 
 export type PermissionCode =

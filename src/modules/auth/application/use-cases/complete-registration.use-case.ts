@@ -22,6 +22,7 @@ import { ID_GENERATOR, type IdGenerator } from '../ports/id-generator.port';
 import { OTP_HASHER, type OtpHasher } from '../ports/otp-hasher.port';
 
 import { ConflictError } from '../../../../shared/application/errors/conflict.error';
+import { AssignDefaultRoleToUserUseCase } from '../../../authorization/application/use-cases/assign-default-role-to-user.use-case';
 
 export interface CompleteRegistrationInput {
   registrationTicket: string;
@@ -50,6 +51,8 @@ export class CompleteRegistrationUseCase {
 
     @Inject(OTP_HASHER)
     private readonly otpHasher: OtpHasher,
+
+    private readonly assignDefaultRole: AssignDefaultRoleToUserUseCase,
   ) {}
 
   async execute(
@@ -78,6 +81,9 @@ export class CompleteRegistrationUseCase {
       );
     }
 
+    console.log('RAW INPUT:', input.username);
+    console.log('NORMALIZED INPUT:', input.username?.trim());
+
     const email = challenge.email;
     const username = input.username?.trim() || undefined;
 
@@ -105,9 +111,12 @@ export class CompleteRegistrationUseCase {
       passwordHash,
     });
 
+    console.log('DOMAIN USERNAME:', user.getUsername());
     user.verifyEmail();
 
     const savedUser = await this.userRepository.save(user);
+
+    await this.assignDefaultRole.execute(savedUser.getId());
 
     challenge.consume(now);
 
