@@ -8,28 +8,42 @@ export class ProjectMapper {
       key: entity.key,
       name: entity.name,
       description: entity.description,
-      projectType: entity.projectType,
+
+      projectTypeKey: entity.projectTypeKey,
+      style: entity.style,
+      templateKey: entity.templateKey,
+      accessLevel: entity.accessLevel,
+      defaultAssignee: entity.defaultAssignee,
+
       leadId: entity.leadId,
       url: entity.url,
       avatarUrl: entity.avatarUrl,
+
       status: entity.status,
       createdAt: entity.createdAt,
       updatedAt: entity.updatedAt,
     });
   }
 
-  static toOrm(domain: Project): ProjectOrmEntity {
+  static toOrm(project: Project): ProjectOrmEntity {
     const entity = new ProjectOrmEntity();
 
-    entity.id = domain.getId();
-    entity.key = domain.getKey();
-    entity.name = domain.getName();
-    entity.description = domain.getDescription() ?? null;
-    entity.projectType = domain.getProjectType();
-    entity.leadId = domain.getLeadId() ?? null;
-    entity.url = domain.getUrl() ?? null;
-    entity.avatarUrl = domain.getAvatarUrl() ?? null;
-    entity.status = domain.getStatus();
+    entity.id = project.getId();
+    entity.key = project.getKey();
+    entity.name = project.getName();
+    entity.description = project.getDescription() ?? null;
+
+    entity.projectTypeKey = project.getProjectTypeKey();
+    entity.style = project.getStyle();
+    entity.templateKey = project.getTemplateKey();
+    entity.accessLevel = project.getAccessLevel();
+    entity.defaultAssignee = project.getDefaultAssignee();
+
+    entity.leadId = project.getLeadId() ?? null;
+    entity.url = project.getUrl() ?? null;
+    entity.avatarUrl = project.getAvatarUrl() ?? null;
+
+    entity.status = project.getStatus();
 
     return entity;
   }

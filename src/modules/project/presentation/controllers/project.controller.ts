@@ -29,7 +29,7 @@ import { RemoveProjectMemberUseCase } from '../../application/use-cases/remove-p
 
 import { CreateProjectDto } from '../http/dtos/create-project.dto';
 import { UpdateProjectDto } from '../http/dtos/update-project.dto';
-import { ProjectResponseDto } from '../http/dtos/project-response.dto';
+import { ProjectResponse } from '../http/dtos/project-response.dto';
 import {
   AddProjectMemberDto,
   UpdateProjectMemberDto,
@@ -62,7 +62,14 @@ export class ProjectController {
       creatorId: user.userId,
     });
 
-    return ProjectResponseDto.fromDomain(result.project);
+    try {
+      const response = ProjectResponse.fromDomain(result.project);
+
+      return response;
+    } catch (error) {
+      console.error('[ProjectResponse.fromDomain ERROR]', error);
+      throw error;
+    }
   }
 
   @Get()
@@ -81,7 +88,7 @@ export class ProjectController {
     });
 
     return {
-      items: result.items.map(ProjectResponseDto.fromDomain),
+      items: result.items.map(ProjectResponse.fromDomain),
       total: result.total,
     };
   }
@@ -91,7 +98,7 @@ export class ProjectController {
   async findById(@Param('id', ParseUUIDPipe) id: string) {
     const { project } = await this.getProjectByIdUseCase.execute(id);
 
-    return ProjectResponseDto.fromDomain(project);
+    return ProjectResponse.fromDomain(project);
   }
 
   @Patch(':id')
@@ -102,7 +109,7 @@ export class ProjectController {
   ) {
     const { project } = await this.updateProjectUseCase.execute(id, dto);
 
-    return ProjectResponseDto.fromDomain(project);
+    return ProjectResponse.fromDomain(project);
   }
 
   @Post(':id/archive')
@@ -118,7 +125,7 @@ export class ProjectController {
   async restore(@Param('id', ParseUUIDPipe) id: string) {
     const { project } = await this.restoreProjectUseCase.execute(id);
 
-    return ProjectResponseDto.fromDomain(project);
+    return ProjectResponse.fromDomain(project);
   }
 
   @Post(':id/members')

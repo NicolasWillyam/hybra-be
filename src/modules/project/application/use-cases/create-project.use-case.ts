@@ -18,6 +18,13 @@ import {
 } from '../../../../shared/application/ports/id-generator.port';
 
 import { ProjectKeyGeneratorService } from '../services/project-key-generator.service';
+import {
+  DefaultAssignee,
+  ProjectAccessLevel,
+  ProjectStyle,
+  ProjectTemplateKey,
+  ProjectTypeKey,
+} from '../../presentation/http/dtos/create-project.dto';
 
 @Injectable()
 export class CreateProjectUseCase {
@@ -38,7 +45,11 @@ export class CreateProjectUseCase {
     key?: string;
     name: string;
     description?: string;
-    projectType: string;
+    projectTypeKey: ProjectTypeKey;
+    style: ProjectStyle;
+    templateKey: ProjectTemplateKey;
+    accessLevel: ProjectAccessLevel;
+    defaultAssignee: DefaultAssignee;
     leadId?: string;
     url?: string;
     avatarUrl?: string;
@@ -47,6 +58,8 @@ export class CreateProjectUseCase {
     const key = input.key?.trim()
       ? input.key.trim().toUpperCase()
       : await this.projectKeyGenerator.generate(input.name);
+
+    console.log(key);
 
     if (await this.projectRepository.existsByKey(key)) {
       throw new ConflictError('Project key already exists.');
@@ -57,11 +70,23 @@ export class CreateProjectUseCase {
       key,
       name: input.name,
       description: input.description,
-      projectType: input.projectType,
+      projectTypeKey: input.projectTypeKey,
+      style: input.style,
+      templateKey: input.templateKey,
+      accessLevel: input.accessLevel,
+      defaultAssignee: input.defaultAssignee,
       leadId: input.leadId ?? input.creatorId,
       url: input.url,
       avatarUrl: input.avatarUrl,
     });
+
+    console.log(project);
+
+    try {
+      await this.projectRepository.save(project);
+    } catch (error) {
+      console.log(error);
+    }
 
     const savedProject = await this.projectRepository.save(project);
 
@@ -72,7 +97,17 @@ export class CreateProjectUseCase {
       role: ProjectRole.ADMIN,
     });
 
+    console.log(member);
+
+    try {
+      await this.memberRepository.save(member);
+    } catch (error) {
+      console.log(error);
+    }
+
     await this.memberRepository.save(member);
+
+    console.log('savedProject :', savedProject);
 
     return { project: savedProject };
   }

@@ -21,7 +21,7 @@ export default new DataSource({
 
   synchronize: false,
 
-  logging: false,
+  logging: ['query', 'error'],
 
   ssl:
     process.env.DATABASE_SSL === 'true'

@@ -15,15 +15,18 @@ export class ProjectKeyGeneratorService {
   async generate(projectName: string): Promise<string> {
     const baseKey = this.toBaseKey(projectName);
 
-    let key = baseKey;
-    let suffix = 1;
+    let suffix = 0;
 
-    while (await this.projectRepository.existsByKey(key)) {
-      key = `${baseKey}${suffix}`;
+    while (true) {
+      const suffixText = suffix === 0 ? '' : String(suffix);
+      const key = `${baseKey.slice(0, 20 - suffixText.length)}${suffixText}`;
+
+      if (!(await this.projectRepository.existsByKey(key))) {
+        return key;
+      }
+
       suffix++;
     }
-
-    return key;
   }
 
   private toBaseKey(name: string): string {
