@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
 import { PermissionGuard } from '../guards/permission.guard';
 import { CreateRoleUseCase } from '../../application/use-cases/create-role.use-case';
@@ -28,6 +29,8 @@ import { PermissionCode } from '../../../../shared/constants/permission-codes';
 
 @Controller('roles')
 @UseGuards(JwtAuthGuard, PermissionGuard)
+@ApiTags('Roles')
+@ApiBearerAuth()
 export class RoleController {
   constructor(
     private readonly createRoleUseCase: CreateRoleUseCase,

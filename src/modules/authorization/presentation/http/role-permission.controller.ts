@@ -9,6 +9,7 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { PermissionGuard } from '../guards/permission.guard';
 import { RequirePermission } from '../decorators/require-permission.decorator';
@@ -25,6 +26,8 @@ import { CurrentUser } from '../../../auth/presentation/http/decorators/current-
 
 @Controller('roles/:roleId/permissions')
 @UseGuards(JwtAuthGuard, PermissionGuard)
+@ApiTags('Role Permissions')
+@ApiBearerAuth()
 export class RolePermissionController {
   constructor(
     private readonly getRolePermissionsUseCase: GetRolePermissionsUseCase,

@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 import { type AuthenticatedUser } from '../../../auth/application/types/authenticated-user';
@@ -38,6 +39,8 @@ import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-gu
 
 @Controller('projects')
 @UseGuards(JwtAuthGuard, PermissionGuard)
+@ApiTags('Projects')
+@ApiBearerAuth()
 export class ProjectController {
   constructor(
     private readonly createProjectUseCase: CreateProjectUseCase,

@@ -1,4 +1,5 @@
 import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { PermissionGuard } from '../guards/permission.guard';
 import { RequirePermission } from '../decorators/require-permission.decorator';
@@ -14,6 +15,8 @@ import { PermissionCode } from '../../../../shared/constants/permission-codes';
 
 @Controller('permissions')
 @UseGuards(JwtAuthGuard, PermissionGuard)
+@ApiTags('Permissions')
+@ApiBearerAuth()
 export class PermissionController {
   constructor(
     private readonly getPermissionByIdUseCase: GetPermissionByIdUseCase,

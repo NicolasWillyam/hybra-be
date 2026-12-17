@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ListSessionsUseCase } from '../../application/use-cases/list-sessions.use-case';
 import { GetSessionUseCase } from '../../application/use-cases/get-session.use-case';
 import { RevokeSessionUseCase } from '../../application/use-cases/revoke-session.use-case';
@@ -22,6 +23,8 @@ import { JwtAuthGuard } from '../http/guards/jwt-auth-guard';
 
 @Controller('sessions')
 @UseGuards(JwtAuthGuard)
+@ApiTags('Sessions')
+@ApiBearerAuth()
 export class SessionController {
   constructor(
     private readonly listSessionsUseCase: ListSessionsUseCase,

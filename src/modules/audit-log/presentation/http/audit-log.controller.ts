@@ -1,4 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
 import { PermissionGuard } from '../../../authorization/presentation/guards/permission.guard';
 import { ListAuditLogsUseCase } from '../../use-cases/list-audit-logs.use-case';
@@ -9,6 +10,8 @@ import { AuditLogListResponseDto } from './dto/audit-log-list-response.dto';
 
 @Controller('audit-logs')
 @UseGuards(JwtAuthGuard, PermissionGuard)
+@ApiTags('Audit Logs')
+@ApiBearerAuth()
 export class AuditLogController {
   constructor(private readonly listAuditLogsUseCase: ListAuditLogsUseCase) {}
 

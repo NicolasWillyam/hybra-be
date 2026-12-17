@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 import { AppModule } from './app.module';
 import { AppExceptionFilter } from './shared/infrastructure/http/filters/app-exception.filter';
@@ -25,6 +26,16 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix(`${apiPrefix}/${apiVersion}`);
+
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Jira Clone API')
+    .setDescription('API documentation for the Jira Clone backend.')
+    .setVersion(apiVersion)
+    .addBearerAuth()
+    .build();
+  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+  SwaggerModule.setup('docs', app, swaggerDocument);
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -40,4 +51,4 @@ async function bootstrap() {
   await app.listen(configService.getOrThrow<number>('app.port'));
 }
 
-bootstrap();
+void bootstrap();

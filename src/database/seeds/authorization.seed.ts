@@ -65,6 +65,14 @@ const permissions = [
     action: 'manage_members',
     description: 'Manage project members',
   },
+  ...[
+    ['boards.read','boards','read'],['boards.create','boards','create'],['boards.update','boards','update'],['boards.delete','boards','delete'],
+    ['issues.read','issues','read'],['issues.create','issues','create'],['issues.update','issues','update'],['issues.delete','issues','delete'],['issues.transition','issues','transition'],
+    ['issues.comments.create','issues.comments','create'],['issues.comments.update','issues.comments','update'],['issues.comments.delete','issues.comments','delete'],
+    ['issues.worklogs.create','issues.worklogs','create'],['issues.worklogs.update','issues.worklogs','update'],['issues.worklogs.delete','issues.worklogs','delete'],
+    ['sprints.read','sprints','read'],['sprints.create','sprints','create'],['sprints.update','sprints','update'],['sprints.start','sprints','start'],['sprints.complete','sprints','complete'],['sprints.delete','sprints','delete'],
+    ['project.settings.manage','project.settings','manage'],
+  ].map(([code,resource,action])=>({code,resource,action,description:`${action} ${resource}`})),
 
   // Roles
   {
@@ -170,6 +178,12 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
     'sessions.read',
     'projects.create',
     'projects.read',
+    'boards.read','boards.create','boards.update',
+    'issues.read','issues.create','issues.update','issues.transition',
+    'issues.comments.create','issues.comments.update','issues.comments.delete',
+    'issues.worklogs.create','issues.worklogs.update','issues.worklogs.delete',
+    'sprints.read','sprints.create','sprints.update','sprints.start','sprints.complete',
+    'project.settings.manage',
   ];
 
   const userPermissions = allPermissions.filter((permission) =>

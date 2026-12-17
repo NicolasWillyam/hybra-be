@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 
@@ -35,6 +36,8 @@ import { ChangePasswordDto } from '../http/dtos/change-password.dto';
 import { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case';
 
 @Controller('users')
+@ApiTags('Users')
+@ApiBearerAuth()
 export class UserController {
   constructor(
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
