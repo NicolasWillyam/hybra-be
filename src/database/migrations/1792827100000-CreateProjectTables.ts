@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateProjectTables1792827100000 implements MigrationInterface {
-  name = 'CreateProjectTables1792827100000';
+  name = '1792827100000-CreateProjectTables';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
