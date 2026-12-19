@@ -1,0 +1,242 @@
+# TASK: Implement Workspace Module in Jira Clone
+
+You are working on an existing Jira Clone backend built with:
+
+- NestJS
+- TypeScript
+- TypeORM
+- PostgreSQL
+- Domain-Driven Design (DDD)
+- Clean Architecture
+
+Your task is to implement the complete Workspace module directly in this codebase.
+
+## 1. IMPORTANT: Analyze before coding
+
+Before modifying files:
+
+1. Inspect the existing project module.
+2. Inspect the user module and auth module.
+3. Inspect SharedModule and ID_GENERATOR.
+4. Inspect TypeORM configuration and existing migrations.
+5. Inspect existing controllers, DTOs, repositories, entities, mappers, and use cases.
+6. Follow the exact conventions already used in this repository.
+
+Do not duplicate existing abstractions.
+
+Do not modify Auth, User, or Global Authorization unless absolutely necessary.
+
+## 2. Workspace business requirements
+
+Implement these rules:
+
+- Every user can own at most one Personal Workspace.
+- A user can belong to multiple Workspaces.
+- Each Workspace has exactly one OWNER.
+- OWNER is also a record in workspace_members.
+- Workspace roles: OWNER, ADMIN, MEMBER.
+- Workspace statuses: ACTIVE, ARCHIVED.
+- A Workspace can contain multiple Projects.
+- Projects must belong to a Workspace.
+- Project keys must be unique within a Workspace, not globally.
+- Users must not access another Workspace's resources by guessing IDs.
+
+## 3. Database schema
+
+Create:
+
+### workspaces
+
+- id UUID PRIMARY KEY
+- owner_id UUID NOT NULL REFERENCES users(id)
+- name VARCHAR(120) NOT NULL
+- slug VARCHAR(150) NOT NULL UNIQUE
+- status VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+Constraints:
+- UNIQUE(owner_id)
+- Valid statuses: ACTIVE, ARCHIVED
+
+### workspace_members
+
+- id UUID PRIMARY KEY
+- workspace_id UUID NOT NULL REFERENCES workspaces(id)
+- user_id UUID NOT NULL REFERENCES users(id)
+- role VARCHAR(20) NOT NULL
+- joined_at TIMESTAMPTZ
+- created_at TIMESTAMPTZ
+- updated_at TIMESTAMPTZ
+
+Constraints:
+- UNIQUE(workspace_id, user_id)
+- Valid roles: OWNER, ADMIN, MEMBER
+
+Use the existing TypeORM migration conventions.
+
+## 4. Domain layer
+
+Implement:
+
+- Workspace entity
+- WorkspaceMember entity
+- WorkspaceRole enum
+- WorkspaceStatus enum
+- WorkspaceRepository interface
+- WorkspaceMemberRepository interface
+
+Follow the existing Project domain entity conventions.
+
+## 5. Infrastructure layer
+
+Implement:
+
+- WorkspaceOrmEntity
+- WorkspaceMemberOrmEntity
+- WorkspaceMapper
+- WorkspaceMemberMapper
+- WorkspaceRepositoryImpl
+- WorkspaceMemberRepositoryImpl
+
+Follow existing TypeORM repository and mapper conventions.
+
+## 6. Application layer
+
+Implement these use cases:
+
+- CreateWorkspaceUseCase
+- ListMyWorkspacesUseCase
+- GetWorkspaceByIdUseCase
+- UpdateWorkspaceUseCase
+- ArchiveWorkspaceUseCase
+- AddWorkspaceMemberUseCase
+- UpdateWorkspaceMemberUseCase
+- RemoveWorkspaceMemberUseCase
+
+Business rules:
+
+- Creating a Workspace must atomically create the Workspace and its OWNER membership.
+- A user cannot create a second Personal Workspace.
+- Only OWNER and ADMIN can update Workspace information.
+- Only OWNER can archive Workspace.
+- Only OWNER and ADMIN can add or remove members.
+- Only OWNER can promote a member to ADMIN.
+- ADMIN cannot modify or remove OWNER.
+- OWNER cannot be removed through normal member-management operations.
+- Prevent removing or demoting the last OWNER.
+- Archived Workspaces must not accept normal modifications.
+
+Use existing application errors and exception conventions.
+
+## 7. Presentation layer
+
+Implement authenticated endpoints:
+
+POST   /workspaces
+GET    /workspaces
+GET    /workspaces/:id
+PATCH  /workspaces/:id
+POST   /workspaces/:id/archive
+
+GET    /workspaces/:id/members
+POST   /workspaces/:id/members
+PATCH  /workspaces/:id/members/:userId
+DELETE /workspaces/:id/members/:userId
+
+Requirements:
+
+- Use existing JwtAuthGuard.
+- Use existing CurrentUser decorator.
+- Get ownerId/userId from authenticated user, never trust request body.
+- Validate DTOs with class-validator.
+- Return consistent API response structures.
+
+## 8. Module registration
+
+Create WorkspaceModule.
+
+Register:
+- TypeORM entities
+- Repository providers
+- Use cases
+- WorkspaceController
+
+Follow the existing ProjectModule dependency injection style.
+
+Register WorkspaceModule in the root application module.
+
+## 9. Project integration
+
+This is important.
+
+Update the existing Project module to support Workspace tenancy.
+
+Required changes:
+
+- Add workspaceId to Project domain entity.
+- Add workspace_id to ProjectOrmEntity.
+- Update ProjectMapper.
+- Update ProjectRepository interface and implementation.
+- Change project key uniqueness to UNIQUE(workspace_id, key).
+- Update ProjectKeyGeneratorService to generate keys within a Workspace.
+- Update CreateProjectUseCase to require workspaceId.
+- Verify the authenticated user belongs to that Workspace before creating a Project.
+- Scope all Project queries and mutations by workspaceId.
+- Prevent cross-workspace access in every Project use case.
+
+Do not trust workspaceId from the frontend without checking membership.
+
+## 10. Migration strategy
+
+Create migrations in the correct order.
+
+For existing projects:
+
+1. Create workspaces.
+2. Create workspace_members.
+3. Add nullable workspace_id to projects.
+4. Backfill Workspaces and OWNER memberships using actual existing project ownership data.
+5. Assign existing projects to their appropriate Workspaces.
+6. Validate that no project has a null workspace_id.
+7. Set workspace_id NOT NULL.
+8. Replace the old global unique project key index with UNIQUE(workspace_id, key).
+
+IMPORTANT:
+Inspect the actual project schema and migrations before deciding how to backfill data. Do not assume a lead_id column represents ownership without verifying business rules.
+
+## 11. Testing and validation
+
+After implementation:
+
+- Run TypeScript build.
+- Run lint if available.
+- Run existing tests.
+- Add tests for Workspace use cases.
+- Check NestJS dependency injection.
+- Check TypeORM entity registration.
+- Check migration consistency.
+- Fix errors introduced by your changes.
+
+## 12. Final report
+
+When finished, report:
+
+1. Files created.
+2. Files modified.
+3. Database migrations created.
+4. API endpoints implemented.
+5. Project integration changes.
+6. Build/test results.
+7. Remaining issues.
+
+## CRITICAL RULES
+
+- Do not rewrite the entire project.
+- Do not invent new architecture.
+- Follow existing code conventions.
+- Do not silently remove existing functionality.
+- Do not make unrelated refactors.
+- Preserve backward compatibility where possible.
+- If an important business rule or existing schema is ambiguous, ask before implementing it.
+- Work incrementally and inspect actual source files before writing code.

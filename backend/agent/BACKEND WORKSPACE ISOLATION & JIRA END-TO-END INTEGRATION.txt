@@ -1,0 +1,1457 @@
+# AGENT RULE — BACKEND WORKSPACE ISOLATION & JIRA END-TO-END INTEGRATION
+
+> Mission: Transform the existing NestJS backend into a correctly integrated, tenant-isolated, Jira-like project management backend.
+>
+> This is an implementation, debugging, integration-testing, and API-verification task. Do not stop after auditing, documenting, or proposing solutions.
+>
+> You are authorized to inspect and modify the backend source code, database migrations, domain models, repositories, use cases, controllers, DTOs, authorization policies, tests, and local development scripts as required.
+
+---
+
+# 1. MANDATORY INSTRUCTIONS
+
+Before making changes:
+
+1. Read the repository's root `AGENTS.md` and all applicable backend engineering rules.
+2. Inspect the complete backend project structure.
+3. Inspect the live Swagger document at `http://localhost:3001/docs` and the underlying OpenAPI JSON endpoint.
+4. Inspect the actual source implementation of every relevant API.
+5. Inspect database schema, migrations, indexes, foreign keys, constraints, seed data, and existing records.
+6. Inspect existing authentication, RBAC, Workspace membership, Project membership, and authorization mechanisms.
+7. Identify existing implementation gaps and create an implementation plan.
+
+Do not assume that:
+- A route registered in NestJS is fully implemented.
+- A Swagger DTO accurately represents the actual database schema.
+- A response containing `workspaceId` means Workspace ownership is persisted.
+- A successful HTTP 200/201 response means the operation persisted correct relationships.
+- A frontend authorization check is sufficient for backend security.
+- Existing tests adequately cover cross-workspace access.
+- Two entities are correctly integrated just because both have valid UUIDs.
+
+**You must implement and verify the complete flow.**
+
+Do not stop after producing an audit report.
+
+Do not leave critical functionality as TODO, placeholder, mocked response, hardcoded success, or unimplemented use case.
+
+Do not disable authorization to make API integration tests pass.
+
+Do not modify the frontend repository unless explicitly requested.
+
+---
+
+# 2. OVERALL BUSINESS DOMAIN
+
+The backend must support the following domain hierarchy:
+
+```text
+User
+ |
+ +-------------------------------+
+ |                               |
+Workspace A                   Workspace B
+ |                               |
+ +-- Workspace Members           +-- Workspace Members
+ |
+ +-- Project A
+ |    |
+ |    +-- Project Members
+ |    |
+ |    +-- Issue Types
+ |    +-- Issue Statuses
+ |    +-- Issue Priorities
+ |    +-- Labels
+ |    |
+ |    +-- Board
+ |    |    |
+ |    |    +-- Board Columns
+ |    |    +-- Board Filters
+ |    |    +-- Sprint
+ |    |         |
+ |    |         +-- Sprint Issues
+ |    |
+ |    +-- Issues
+ |         |
+ |         +-- Assignee
+ |         +-- Reporter
+ |         +-- Status
+ |         +-- Priority
+ |         +-- Issue Type
+ |         +-- Labels
+ |         +-- Comments
+ |         +-- Worklogs
+ |         +-- Issue Links
+ |
+ +-- Project B
+      |
+      +-- Board
+      +-- Issues
+      +-- Sprints
+```
+
+The actual domain may contain additional entities. Preserve existing domain concepts and inspect their relationships before modifying them.
+
+## 2.1 Workspace rules
+
+Workspace ownership and membership must follow these rules:
+
+- A Workspace has exactly one owner.
+- Every Workspace owner must also be a Workspace member with role `OWNER`.
+- A user can own at most one Personal Workspace.
+- A user may belong to multiple Workspaces.
+- Workspace roles:
+  - `OWNER`
+  - `ADMIN`
+  - `MEMBER`
+- Workspace statuses:
+  - `ACTIVE`
+  - `ARCHIVED`
+- A Workspace can contain multiple Projects.
+- A Workspace member must not automatically receive unrestricted access to every Project unless explicitly supported by the existing business authorization model.
+- Workspace membership and Project membership are separate concepts.
+
+Permission expectations:
+
+| Operation | OWNER | ADMIN | MEMBER |
+|---|---|---|---|
+| Read Workspace | Yes | Yes | Yes |
+| Update Workspace | Yes | Yes | No |
+| Manage Workspace members | Yes | Yes | No |
+| Archive Workspace | Yes | No | No |
+| Transfer ownership | Yes | No | No |
+
+Verify whether the existing API supports these operations. Do not invent endpoints if they are not implemented. Implement missing capabilities only when required by the domain and consistent with existing architecture.
+
+## 2.2 Project rules
+
+- Every Project must belong to exactly one Workspace.
+- `Project.workspaceId` must be persisted in the database.
+- Project ownership must be traceable to its Workspace.
+- Project listing must be scoped to accessible Workspaces and Projects.
+- Project detail must verify Workspace access.
+- Project creation must validate Workspace membership and permissions.
+- Project update, archive, restore, and member management must enforce the same authorization boundaries.
+- Project key uniqueness must be scoped to Workspace:
+
+```sql
+UNIQUE (workspace_id, key)
+```
+
+Two different Workspaces may have Projects with the same key.
+
+Two Projects in the same Workspace must not have the same key.
+
+Do not rely on frontend filtering to enforce tenant isolation.
+
+---
+
+# 3. DATABASE AND DOMAIN INTEGRITY
+
+## 3.1 Inspect existing schema first
+
+Before creating migrations, inspect:
+
+- Existing `workspaces`.
+- Existing `workspace_members`.
+- Existing `projects`.
+- Existing `project_members`.
+- Boards and board columns.
+- Issues and all issue-related entities.
+- Sprints and sprint issue relationships.
+- Existing indexes and foreign keys.
+- Existing global unique constraints.
+- Existing soft-delete/archive behavior.
+- Existing migration history.
+
+Avoid creating duplicate columns, duplicate tables, or conflicting migrations.
+
+## 3.2 Project–Workspace relationship
+
+Implement the relationship consistently across:
+
+1. Domain entity.
+2. Domain factory and constructors.
+3. ORM entity.
+4. Database migration.
+5. Repository interfaces.
+6. Repository implementations.
+7. Mappers.
+8. Use cases.
+9. DTOs.
+10. API responses.
+11. Authorization services.
+12. Tests.
+
+Required relationship:
+
+```text
+Workspace 1 -------- N Project
+```
+
+Migration requirements:
+
+- Add `workspace_id`.
+- Create an appropriate foreign key.
+- Backfill existing Projects using verified ownership relationships.
+- Add indexes.
+- Establish `NOT NULL` only after valid ownership has been established.
+- Change Project key uniqueness to `(workspace_id, key)` after inspecting existing constraints.
+- Preserve existing valid Project records.
+- Never assign arbitrary Workspace IDs to records with unknown ownership.
+- Never silently delete or orphan existing records.
+
+If an existing Project cannot be reliably associated with a Workspace, stop and document the affected records. Provide a safe recovery strategy.
+
+Use database transactions where multiple related records must be created or updated atomically.
+
+## 3.3 All child resources must have a valid ownership chain
+
+Implement and verify:
+
+```text
+Issue      -> Project -> Workspace
+Board      -> Project -> Workspace
+Label      -> Project -> Workspace
+IssueType  -> Project -> Workspace
+Status     -> Project -> Workspace
+Priority   -> Project -> Workspace
+Sprint     -> Board -> Project -> Workspace
+Comment    -> Issue -> Project -> Workspace
+Worklog    -> Issue -> Project -> Workspace
+IssueLink  -> Issue(s) -> Project(s) -> Workspace(s)
+```
+
+Where the current schema uses different relationships, preserve the correct domain design but ensure ownership can always be resolved.
+
+Never trust a client-provided Project ID, Board ID, Issue ID, or Sprint ID without checking the complete ownership chain.
+
+---
+
+# 4. AUTHORIZATION AND TENANT ISOLATION
+
+This is a critical security requirement.
+
+Implement authorization centrally and consistently.
+
+## 4.1 Workspace authorization
+
+For every Workspace operation:
+
+1. Authenticate the caller.
+2. Resolve the target Workspace.
+3. Verify Workspace membership.
+4. Verify Workspace role.
+5. Verify operation-specific permissions.
+6. Execute the operation.
+
+Do not trust a Workspace ID merely because the caller provides it.
+
+## 4.2 Project authorization
+
+For every Project operation:
+
+1. Resolve Project.
+2. Resolve its Workspace.
+3. Verify caller's Workspace membership.
+4. Verify applicable Project membership and permissions.
+5. Execute the operation.
+
+Preserve the existing global RBAC and Project permission model. Do not replace the entire authorization system with Workspace roles.
+
+## 4.3 Child-resource authorization
+
+For every Issue, Board, Sprint, Comment, Label, Worklog, and other child-resource operation:
+
+- Resolve the resource's actual parent.
+- Resolve the parent Project.
+- Resolve the Project's Workspace.
+- Verify caller access to the Workspace.
+- Verify applicable Project-level permissions.
+- Verify operation-specific permissions.
+- Reject cross-Workspace resource access.
+
+Never authorize a child resource based only on its UUID or a membership record that belongs to another Project.
+
+## 4.4 Security response behavior
+
+Use consistent HTTP semantics:
+
+- `401`: unauthenticated.
+- `403`: authenticated but unauthorized, according to the existing API policy.
+- `404`: resource not found or intentionally concealed to prevent resource enumeration.
+- `400` / `422`: invalid business input, according to existing conventions.
+- `409`: duplicate or conflicting business state.
+
+Do not expose another Workspace's data in error messages.
+
+Do not allow IDOR vulnerabilities.
+
+Do not allow users to:
+- Read another Workspace's Project.
+- Update another Workspace's Issue.
+- Assign an Issue to an unauthorized user.
+- Attach a Label from another Project.
+- Add an Issue from another Project to a Sprint.
+- Modify another Workspace's Board.
+- Access Comments or Worklogs through guessed IDs.
+- Create links that violate the existing cross-Project/cross-Workspace business rules.
+
+---
+
+# 5. END-TO-END JIRA WORKFLOW INTEGRATION
+
+Do not treat each module as an isolated CRUD implementation.
+
+Verify that the modules form a coherent workflow and that data created by one API can be consumed correctly by the next API.
+
+## 5.1 Workspace flow
+
+Verify and fix:
+
+```text
+Register/Login User
+       |
+       v
+Create Workspace
+       |
+       v
+Get Workspace
+       |
+       v
+List My Workspaces
+       |
+       v
+Update Workspace
+       |
+       v
+Manage Membership (if supported)
+       |
+       v
+Archive Workspace
+```
+
+Verify:
+- Owner membership is created automatically.
+- Owner cannot accidentally be removed while still owning the Workspace.
+- Duplicate Personal Workspace creation is rejected.
+- Workspace listing only returns accessible Workspaces.
+- Archived Workspace behavior is consistent across child resources.
+- Workspace updates preserve ownership and membership.
+
+## 5.2 Project flow
+
+```text
+Workspace
+   |
+   v
+Create Project
+   |
+   v
+Persist workspaceId
+   |
+   v
+Get Project
+   |
+   v
+List Projects in Workspace
+   |
+   v
+Update Project
+   |
+   v
+Manage Project Members
+   |
+   v
+Archive / Restore Project
+```
+
+Verify:
+- Project belongs to the selected Workspace.
+- Project response contains correct `workspaceId`.
+- Project key is unique within the Workspace.
+- Project list never leaks data from inaccessible Workspaces.
+- Project membership changes are correctly persisted.
+- Project archive and restore behave consistently.
+
+## 5.3 Board flow
+
+```text
+Project
+   |
+   v
+Create Board
+   |
+   v
+Get Board
+   |
+   +--> Create Columns
+   |
+   +--> Reorder Columns
+   |
+   +--> Update Columns
+   |
+   +--> Delete Columns
+   |
+   +--> Create / Update / Delete Filters
+```
+
+Verify:
+- Board belongs to the correct Project.
+- Board operations enforce Project and Workspace access.
+- Board columns have deterministic ordering.
+- Reordering is persisted.
+- Column deletion does not silently orphan or lose Issues.
+- Board filters are correctly associated with their Board.
+- Deleting a Board does not leave invalid Sprint relationships.
+
+## 5.4 Issue configuration flow
+
+```text
+Project
+   |
+   +--> Issue Types
+   |
+   +--> Issue Statuses
+   |
+   +--> Issue Priorities
+   |
+   +--> Labels
+```
+
+Verify:
+- Configuration records belong to the correct Project.
+- Default configurations exist when required by Project creation.
+- Issue creation uses valid configuration records.
+- Configuration updates preserve referential integrity.
+- A configuration from another Project cannot be attached to an Issue.
+- Deleting a configuration with existing references is handled safely.
+
+Do not assume that default Issue Types, Statuses, or Priorities exist. Inspect actual seed and creation behavior.
+
+## 5.5 Issue flow
+
+```text
+Project
+   |
+   v
+Create Issue
+   |
+   +--> Issue Type
+   +--> Summary
+   +--> Description
+   +--> Status
+   +--> Priority
+   +--> Assignee
+   +--> Reporter
+   +--> Labels
+   +--> Parent / Epic relationship (if supported)
+   |
+   v
+Get Issue
+   |
+   v
+List Project Issues
+   |
+   +--> Update Issue
+   |
+   +--> Transition Issue
+   |
+   +--> Delete Issue
+```
+
+Verify:
+- Issue identifier/key generation.
+- Project association.
+- Issue configuration association.
+- Reporter and assignee validity.
+- Status transition rules.
+- Issue update validation.
+- Pagination and filtering.
+- Issue ordering where supported.
+- Archive/delete behavior.
+- All relationships remain valid after updates.
+
+A successful Issue creation must produce an Issue that can subsequently be retrieved, listed, updated, transitioned, and referenced by other APIs.
+
+## 5.6 Comment flow
+
+```text
+Issue
+   |
+   +--> Create Comment
+   +--> List Comments
+   +--> Update Comment
+   +--> Delete Comment
+```
+
+Verify:
+- Comment belongs to the correct Issue.
+- Author is resolved from the authenticated user.
+- Update/delete permission follows the existing business rules.
+- Comments cannot be accessed through an Issue in another Workspace.
+
+## 5.7 Label flow
+
+```text
+Project
+   |
+   v
+Create Label
+   |
+   v
+Attach Label to Issue
+   |
+   v
+Read Issue Labels
+   |
+   v
+Remove Label from Issue
+```
+
+Verify:
+- Label belongs to the same Project as the Issue.
+- Duplicate labels are handled consistently.
+- Label deletion does not leave invalid join records.
+- Cross-Project Label assignment is rejected.
+
+## 5.8 Sprint flow
+
+```text
+Board
+   |
+   v
+Create Sprint
+   |
+   +--> Add Issues
+   |
+   +--> Reorder Issues
+   |
+   +--> Update Sprint
+   |
+   +--> Start Sprint
+   |
+   +--> Complete Sprint
+   |
+   +--> Remove Issues
+   |
+   +--> Delete Sprint
+```
+
+Verify:
+- Sprint belongs to the correct Board.
+- Sprint Issues belong to the same Project as the Board.
+- Issue assignment to Sprint is persisted.
+- Sprint lifecycle constraints are enforced.
+- Invalid lifecycle transitions are rejected.
+- Completed Sprint behavior is consistent.
+- Reordering preserves valid positions.
+- Deleting Sprint does not delete Issues unexpectedly.
+
+## 5.9 Worklog flow
+
+Verify:
+- Worklog belongs to the correct Issue.
+- Author is derived from authenticated identity.
+- Time spent and date validation are correct.
+- Update/delete permissions are enforced.
+- Issue time-tracking information remains consistent if supported.
+
+## 5.10 Issue Link flow
+
+Verify:
+- Both linked Issues exist.
+- Link type is valid.
+- Duplicate and reverse links are handled consistently.
+- Self-links are rejected if invalid under the domain.
+- Cross-Workspace linking follows an explicit business policy.
+- Deleting a link does not delete either Issue.
+
+---
+
+# 6. API CONTRACT AND IMPLEMENTATION CONSISTENCY
+
+Inspect all registered APIs against:
+
+- Swagger/OpenAPI.
+- Controller.
+- DTO.
+- Validation decorators.
+- Application use case.
+- Domain entity.
+- ORM entity.
+- Repository.
+- Mapper.
+- Database schema.
+- Authorization.
+
+For every endpoint, verify:
+
+1. HTTP method.
+2. Route.
+3. Authentication requirements.
+4. Permission requirements.
+5. Path parameters.
+6. Query parameters.
+7. Request body.
+8. Validation constraints.
+9. Response status.
+10. Response schema.
+11. Error behavior.
+12. Database persistence.
+13. Relationship integrity.
+14. Tenant isolation.
+
+Fix inconsistencies.
+
+If the API returns fields not actually persisted, fix the underlying implementation rather than returning hardcoded values.
+
+If the Swagger schema is inaccurate, update Swagger decorators and DTO definitions.
+
+If the API response is inconsistent across endpoints, establish a consistent response contract without unnecessarily breaking existing consumers.
+
+Do not invent frontend-specific fields.
+
+Do not introduce breaking API changes without documenting the reason and updating tests.
+
+---
+
+# 7. REQUIRED API INVENTORY
+
+The following routes were observed in the current NestJS startup logs. They are a discovery baseline, not proof of successful functionality.
+
+Verify actual Swagger contracts and source code before using or changing them.
+
+## Workspace
+
+```text
+POST   /api/v1/workspaces
+GET    /api/v1/workspaces
+GET    /api/v1/workspaces/:id
+PATCH  /api/v1/workspaces/:id
+POST   /api/v1/workspaces/:id/archive
+```
+
+## Project
+
+```text
+POST   /api/v1/projects
+GET    /api/v1/projects
+GET    /api/v1/projects/:id
+PATCH  /api/v1/projects/:id
+POST   /api/v1/projects/:id/archive
+POST   /api/v1/projects/:id/restore
+POST   /api/v1/projects/:id/members
+PATCH  /api/v1/projects/:id/members/:userId
+DELETE /api/v1/projects/:id/members/:userId
+```
+
+## Board
+
+```text
+POST   /api/v1/projects/:projectId/boards
+GET    /api/v1/projects/:projectId/boards
+GET    /api/v1/boards/:boardId
+PATCH  /api/v1/boards/:boardId
+DELETE /api/v1/boards/:boardId
+
+POST   /api/v1/boards/:boardId/columns
+PATCH  /api/v1/boards/:boardId/columns/reorder
+PATCH  /api/v1/boards/:boardId/columns/:columnId
+DELETE /api/v1/boards/:boardId/columns/:columnId
+
+GET    /api/v1/boards/:boardId/filters
+POST   /api/v1/boards/:boardId/filters
+PATCH  /api/v1/boards/:boardId/filters/:filterId
+DELETE /api/v1/boards/:boardId/filters/:filterId
+```
+
+## Issue
+
+```text
+POST   /api/v1/projects/:projectId/issues
+GET    /api/v1/projects/:projectId/issues
+GET    /api/v1/issues/:issueId
+PATCH  /api/v1/issues/:issueId
+DELETE /api/v1/issues/:issueId
+POST   /api/v1/issues/:issueId/transition
+```
+
+## Comments
+
+```text
+GET    /api/v1/issues/:issueId/comments
+POST   /api/v1/issues/:issueId/comments
+PATCH  /api/v1/issues/:issueId/comments/:commentId
+DELETE /api/v1/issues/:issueId/comments/:commentId
+```
+
+## Labels
+
+```text
+POST   /api/v1/projects/:projectId/labels
+GET    /api/v1/projects/:projectId/labels
+PATCH  /api/v1/labels/:labelId
+DELETE /api/v1/labels/:labelId
+POST   /api/v1/issues/:issueId/labels/:labelId
+DELETE /api/v1/issues/:issueId/labels/:labelId
+```
+
+## Issue Links
+
+```text
+POST   /api/v1/issues/:issueId/links
+GET    /api/v1/issues/:issueId/links
+DELETE /api/v1/issues/:issueId/links/:linkId
+```
+
+## Worklogs
+
+```text
+POST   /api/v1/issues/:issueId/worklogs
+GET    /api/v1/issues/:issueId/worklogs
+PATCH  /api/v1/worklogs/:worklogId
+DELETE /api/v1/worklogs/:worklogId
+```
+
+## Issue Configuration
+
+```text
+GET    /api/v1/projects/:projectId/issue-types
+POST   /api/v1/projects/:projectId/issue-types
+PATCH  /api/v1/issue-types/:id
+DELETE /api/v1/issue-types/:id
+
+GET    /api/v1/projects/:projectId/issue-statuses
+POST   /api/v1/projects/:projectId/issue-statuses
+PATCH  /api/v1/issue-statuses/:id
+DELETE /api/v1/issue-statuses/:id
+
+GET    /api/v1/projects/:projectId/issue-priorities
+POST   /api/v1/projects/:projectId/issue-priorities
+PATCH  /api/v1/issue-priorities/:id
+DELETE /api/v1/issue-priorities/:id
+```
+
+## Sprint
+
+```text
+POST   /api/v1/boards/:boardId/sprints
+GET    /api/v1/boards/:boardId/sprints
+GET    /api/v1/sprints/:sprintId
+PATCH  /api/v1/sprints/:sprintId
+DELETE /api/v1/sprints/:sprintId
+POST   /api/v1/sprints/:sprintId/start
+POST   /api/v1/sprints/:sprintId/complete
+POST   /api/v1/sprints/:sprintId/issues
+PATCH  /api/v1/sprints/:sprintId/issues/reorder
+DELETE /api/v1/sprints/:sprintId/issues/:issueId
+```
+
+Also inspect existing Auth, User, RBAC, Session, and Permission APIs required by the integration flow.
+
+If an operation needed for a coherent Jira workflow does not exist, determine whether it should be implemented. Do not silently assume an unlisted route exists.
+
+---
+
+# 8. REAL API EXECUTION WITH LINKED MOCK DATA
+
+This section is mandatory.
+
+Do not finish the task based only on unit tests, TypeScript compilation, or Swagger inspection.
+
+You must run the backend and execute actual HTTP requests against the running local API.
+
+Use `curl`, PowerShell, Postman/Newman, or an automated integration test runner.
+
+Use the actual API contracts discovered from Swagger and source code.
+
+Do not fabricate request fields.
+
+## 8.1 Create a realistic test environment
+
+Use a dedicated local development/test database.
+
+Create test users through the existing registration flow or an appropriate development-only seed mechanism.
+
+Create at least:
+
+| User | Purpose |
+|---|---|
+| User A | Workspace A owner |
+| User B | Workspace A admin or member |
+| User C | Workspace B owner |
+| User D | Unauthorized/cross-tenant user |
+
+Use real authentication and tokens obtained from the existing Auth APIs.
+
+Do not hardcode passwords or production secrets.
+
+Do not create test accounts in production.
+
+Use clearly identifiable test data, for example:
+
+```text
+E2E_WS_A_2026
+E2E_WS_B_2026
+E2E_PROJECT_ATLAS
+E2E_PROJECT_NEXUS
+E2E_BOARD_SCRUM
+E2E_ISSUE_001
+```
+
+The names are examples. Ensure test data can be traced and cleaned up safely.
+
+Do not delete existing user data or production records.
+
+## 8.2 Create an integrated project using real APIs
+
+Execute the following sequence with actual HTTP requests:
+
+```text
+1. Register/Login User A
+2. Create Workspace A
+3. Retrieve Workspace A
+4. List User A Workspaces
+5. Register/Login User B
+6. Add User B to Workspace A if supported
+7. Create Project A in Workspace A
+8. Retrieve Project A
+9. List Projects accessible to User A
+10. Create or verify Issue Types
+11. Create or verify Issue Statuses
+12. Create or verify Issue Priorities
+13. Create Board A under Project A
+14. Create Board Columns
+15. Reorder Board Columns
+16. Create Board Filter
+17. Create Issue 1
+18. Create Issue 2
+19. Retrieve Issue 1 and Issue 2
+20. Update Issue 1
+21. Assign Issue 1 to User B if authorized
+22. Transition Issue 1
+23. Create Label
+24. Attach Label to Issue 1
+25. List Issue Labels
+26. Create Comment
+27. List Comments
+28. Update Comment if supported
+29. Create Worklog
+30. List Worklogs
+31. Create Issue Link between Issue 1 and Issue 2
+32. List Issue Links
+33. Create Sprint under Board A
+34. Add Issues to Sprint
+35. Reorder Sprint Issues
+36. Retrieve Sprint
+37. Start Sprint
+38. Verify lifecycle and Issue relationships
+39. Complete Sprint when the state permits
+40. Verify final database relationships
+```
+
+Use a valid order based on the actual API's business constraints.
+
+If an operation requires an existing record, obtain its real ID from the previous API response.
+
+Never invent UUIDs for resources that should have been created in previous steps.
+
+For unsupported operations, document the missing capability and implement it if it is necessary for the required domain flow.
+
+## 8.3 Create a second Workspace
+
+Create Workspace B using User C.
+
+Create Project B and its own Board and Issues.
+
+Test duplicate Project keys across Workspaces.
+
+Expected:
+
+```text
+Workspace A
+  Project key: DEMO
+
+Workspace B
+  Project key: DEMO
+```
+
+Both Projects should be allowed if Workspace-scoped uniqueness is implemented.
+
+Attempt to create another `DEMO` Project in Workspace A.
+
+Expected: conflict response.
+
+## 8.4 Test negative authorization cases
+
+Use User D and cross-Workspace identities.
+
+Mandatory cases:
+
+| Scenario | Expected |
+|---|---|
+| User D reads Workspace A | Denied |
+| User D reads Project A | Denied |
+| User C reads Project A | Denied |
+| User C reads Issue 1 | Denied |
+| User C updates Issue 1 | Denied |
+| User C reads Board A | Denied |
+| User C updates Board A | Denied |
+| User C reads Sprint A | Denied |
+| User C modifies Issue A's Comment | Denied |
+| User C attaches a Workspace B Label to Issue A | Denied |
+| User C adds a Workspace B Issue to Sprint A | Denied |
+| User D accesses a Worklog by guessed ID | Denied |
+| User D accesses an Issue Link by guessed ID | Denied |
+
+Also verify valid access:
+
+- Workspace owner can access authorized resources.
+- Workspace member can access resources according to Project permissions.
+- Project member can perform permitted Project operations.
+- Unauthorized users cannot elevate their privileges through request payloads.
+
+The exact expected status code must follow the API's existing concealment and authorization policy.
+
+## 8.5 Validate persistence directly
+
+After successful API execution, inspect the database.
+
+Verify actual foreign keys and relationships.
+
+Examples:
+
+```text
+Workspace A
+  └── Project A
+       ├── Board A
+       │    └── Sprint A
+       │         ├── Issue 1
+       │         └── Issue 2
+       ├── Issue 1
+       └── Issue 2
+```
+
+Verify:
+- Correct `workspace_id`.
+- Correct `project_id`.
+- Correct `board_id`.
+- Correct `sprint_id`.
+- Correct Issue configuration IDs.
+- Correct membership records.
+- Correct Issue–Label associations.
+- Correct Comment authors.
+- Correct Worklog authors.
+- Correct Issue Link endpoints.
+
+Check that API response IDs and database records correspond to the same resources.
+
+Do not accept an API response as proof of persistence without verifying the underlying data.
+
+---
+
+# 9. AUTOMATED INTEGRATION TESTS
+
+Create or improve a repeatable integration test suite.
+
+Recommended structure:
+
+```text
+test/
+  integration/
+    auth.integration-spec.ts
+    workspace.integration-spec.ts
+    project.integration-spec.ts
+    board.integration-spec.ts
+    issue.integration-spec.ts
+    issue-configuration.integration-spec.ts
+    comments.integration-spec.ts
+    labels.integration-spec.ts
+    sprints.integration-spec.ts
+    worklogs.integration-spec.ts
+    issue-links.integration-spec.ts
+    workspace-isolation.integration-spec.ts
+    jira-e2e.integration-spec.ts
+```
+
+Adapt to the existing test framework and architecture.
+
+Test:
+- Successful CRUD operations.
+- Invalid request bodies.
+- Missing authentication.
+- Missing permissions.
+- Duplicate records.
+- Invalid parent relationships.
+- Cross-Workspace access.
+- Cross-Project configuration references.
+- Concurrent duplicate Project creation.
+- Database transaction rollback.
+- Archive/restore behavior.
+- Sprint lifecycle constraints.
+- Issue transition constraints.
+
+Tests must run against an isolated test database.
+
+Do not use the developer's production database.
+
+Do not allow integration tests to leave uncontrolled persistent data.
+
+---
+
+# 10. TRANSACTIONAL INTEGRITY AND ERROR HANDLING
+
+Review all use cases that modify multiple records.
+
+Examples:
+- Create Workspace + OWNER membership.
+- Create Project + default configurations.
+- Create Issue + related associations.
+- Add Issue to Sprint.
+- Attach Label to Issue.
+- Reorder columns.
+- Reorder Sprint Issues.
+- Complete Sprint.
+- Archive Workspace and handle its child resources.
+
+Use transactions when required.
+
+Ensure failed operations do not leave partial or inconsistent data.
+
+Review:
+- Duplicate submissions.
+- Race conditions.
+- Database constraint errors.
+- Deadlocks where applicable.
+- Concurrent updates.
+- Optimistic locking where appropriate.
+- Error mapping.
+- Pagination.
+- Query performance.
+
+Avoid N+1 queries in listing endpoints.
+
+Add database indexes for common ownership and filtering paths.
+
+Do not use in-memory filtering as a substitute for tenant-scoped database queries.
+
+---
+
+# 11. ARCHITECTURE AND CODE QUALITY
+
+Preserve the existing NestJS architecture and conventions.
+
+If the project uses DDD/Clean Architecture:
+
+- Controllers handle transport concerns.
+- DTOs validate and transform input.
+- Use cases implement application workflows.
+- Domain entities enforce business invariants.
+- Repository interfaces belong in the appropriate domain/application layer.
+- ORM implementations remain in infrastructure.
+- Mappers are responsible for consistent persistence/domain conversion.
+- Authorization should be reusable and consistently enforced.
+
+Do not introduce business logic into controllers simply to make an endpoint work.
+
+Do not bypass existing use cases.
+
+Do not expose ORM entities directly if the project uses response mappers.
+
+Do not use `any` to suppress TypeScript errors.
+
+Do not use broad `catch` blocks that hide errors.
+
+Do not weaken validation or remove existing security checks.
+
+Do not make unrelated refactors unless necessary to complete and stabilize the domain.
+
+---
+
+# 12. MIGRATION AND DATA SAFETY
+
+Migration requirements:
+
+1. Create forward-only, reversible migrations where practical.
+2. Never modify an already-applied migration in a way that breaks existing environments.
+3. Inspect existing production-like data before changing constraints.
+4. Backfill existing Projects safely.
+5. Verify all records before making `workspace_id` non-null.
+6. Ensure rollback behavior is documented.
+7. Do not drop existing columns or tables without confirming dependencies.
+8. Do not silently discard orphan records.
+9. Verify indexes and foreign keys after migration.
+10. Run migration tests against a disposable database.
+
+If a migration cannot safely infer ownership, report the exact affected records and provide a safe manual resolution plan.
+
+---
+
+# 13. DEVELOPMENT DATA AND REPRODUCIBILITY
+
+Create reusable test data tooling.
+
+Recommended deliverables:
+
+```text
+scripts/
+  e2e/
+    create-test-users
+    run-jira-e2e
+    verify-database
+    cleanup-test-data
+
+test/
+  fixtures/
+    workspace.fixture
+    project.fixture
+    issue.fixture
+    board.fixture
+    sprint.fixture
+```
+
+Use actual file extensions and conventions from the repository.
+
+Provide:
+
+- A script or command to create test users.
+- A script to generate linked Jira-like data.
+- A script to execute the complete API flow.
+- A script to verify database relationships.
+- A safe cleanup mechanism scoped only to generated test data.
+
+Never automatically clean up records outside the test namespace.
+
+Do not expose passwords, JWTs, refresh tokens, or API secrets in logs or committed fixtures.
+
+---
+
+# 14. PERFORMANCE AND DATA CONSISTENCY
+
+Verify that:
+
+- Workspace listing does not fetch unauthorized Projects.
+- Project listing is Workspace-scoped.
+- Issue listing is Project-scoped and tenant-safe.
+- Board retrieval loads only the correct Project's data.
+- Sprint retrieval cannot cross Project boundaries.
+- Pagination is stable.
+- Sorting is deterministic.
+- Filtering is applied at database level where appropriate.
+- Soft-deleted and archived records follow consistent visibility rules.
+- Database indexes support ownership lookups.
+- Relationship loading does not produce excessive queries.
+
+Preserve existing response pagination conventions unless a documented correction is necessary.
+
+---
+
+# 15. DOCUMENTATION
+
+Update:
+
+1. Swagger/OpenAPI.
+2. API integration audit.
+3. Database relationship documentation.
+4. Workspace and Project authorization documentation.
+5. Migration instructions.
+6. Local E2E execution instructions.
+7. Test user and fixture instructions.
+
+Create or update:
+
+```text
+docs/
+  BACKEND_WORKSPACE_ISOLATION.md
+  BACKEND_JIRA_DOMAIN_RELATIONSHIPS.md
+  BACKEND_E2E_TEST_REPORT.md
+  BACKEND_API_INTEGRATION_AUDIT.md
+```
+
+Avoid duplicate documentation if equivalent files already exist.
+
+Document:
+- What changed.
+- Why it changed.
+- API contract changes.
+- Authorization rules.
+- Database migrations.
+- How to execute E2E tests.
+- Test results.
+- Known limitations.
+
+---
+
+# 16. REQUIRED EXECUTION ORDER
+
+Execute the task in the following order.
+
+## Phase A — Discovery and baseline
+
+- Read all engineering instructions.
+- Inspect backend architecture.
+- Inspect Swagger.
+- Inspect source implementations.
+- Inspect schema and migration history.
+- Identify incomplete relationships.
+- Identify broken API workflows.
+- Record baseline test/build status.
+
+Do not stop after this phase.
+
+## Phase B — Domain and database corrections
+
+- Implement Project–Workspace relationship.
+- Implement safe migration and backfill.
+- Fix Domain, ORM, Mapper, Repository.
+- Fix Project key uniqueness.
+- Verify child-resource ownership chains.
+- Preserve existing data.
+
+## Phase C — Authorization corrections
+
+- Implement Workspace membership checks.
+- Implement Project authorization.
+- Implement child-resource authorization.
+- Fix cross-Workspace IDOR vulnerabilities.
+- Preserve global RBAC and Project permissions.
+- Add security tests.
+
+## Phase D — API workflow stabilization
+
+Fix and verify:
+- Workspace.
+- Project.
+- Board.
+- Board Columns.
+- Board Filters.
+- Issue.
+- Issue Configuration.
+- Comments.
+- Labels.
+- Worklogs.
+- Issue Links.
+- Sprint.
+
+Ensure all operations work together, not only independently.
+
+## Phase E — Real API E2E execution
+
+- Start backend.
+- Run migrations.
+- Create test users.
+- Authenticate.
+- Create two Workspaces.
+- Create Projects.
+- Create Boards.
+- Create Issues.
+- Create Sprints.
+- Exercise the full workflow.
+- Execute negative authorization scenarios.
+- Inspect database persistence.
+- Fix every discovered defect.
+- Re-run failed scenarios.
+
+Do not declare success after the first failed execution.
+
+## Phase F — Final validation
+
+Run:
+- Unit tests.
+- Integration tests.
+- E2E API tests.
+- Migration validation.
+- Lint.
+- TypeScript.
+- Build.
+- Database integrity verification.
+
+Fix errors introduced by your changes.
+
+If baseline errors already existed, clearly separate them from new regressions.
+
+---
+
+# 17. DEFINITION OF DONE
+
+The task is not complete unless all applicable criteria are met.
+
+## Domain
+
+- [ ] Workspace–Project relationship is persisted.
+- [ ] Project response exposes correct Workspace ownership.
+- [ ] Project key uniqueness is Workspace-scoped.
+- [ ] All child resources have valid ownership chains.
+- [ ] Database constraints reflect domain rules.
+
+## Authorization
+
+- [ ] Workspace authorization works.
+- [ ] Project authorization works.
+- [ ] Child-resource authorization works.
+- [ ] Cross-Workspace access is denied.
+- [ ] Cross-Project invalid references are denied.
+- [ ] Existing global RBAC remains functional.
+
+## API integration
+
+- [ ] Workspace APIs work.
+- [ ] Project APIs work.
+- [ ] Board APIs work.
+- [ ] Column APIs work.
+- [ ] Filter APIs work.
+- [ ] Issue APIs work.
+- [ ] Issue configuration APIs work.
+- [ ] Comment APIs work.
+- [ ] Label APIs work.
+- [ ] Worklog APIs work.
+- [ ] Issue Link APIs work.
+- [ ] Sprint APIs work.
+
+## Real execution
+
+- [ ] At least two Workspaces created using actual APIs.
+- [ ] Multiple Projects created using actual APIs.
+- [ ] Boards and columns created and linked correctly.
+- [ ] Issues created and linked to correct Projects.
+- [ ] Comments and Labels successfully linked.
+- [ ] Sprint created and Issues assigned.
+- [ ] Sprint lifecycle tested.
+- [ ] Worklogs and Issue Links tested.
+- [ ] Unauthorized cross-Workspace scenarios tested.
+- [ ] Database relationships independently verified.
+
+## Quality
+
+- [ ] Unit tests pass.
+- [ ] Integration tests pass.
+- [ ] E2E API tests pass.
+- [ ] TypeScript passes.
+- [ ] Build passes.
+- [ ] No new lint errors.
+- [ ] No broken migrations.
+- [ ] No unexplained orphan records.
+- [ ] Swagger matches actual implementation.
+
+A missing test script is not a reason to skip testing. Add the necessary test configuration or a repeatable test runner.
+
+If any criterion cannot be completed, state exactly why and provide evidence. Never mark an unverified criterion as complete.
+
+---
+
+# 18. FINAL REPORT FORMAT
+
+At the end, provide a detailed report.
+
+## A. Executive Summary
+
+State whether the backend is now ready for real Jira-like frontend integration.
+
+Do not use vague statements such as "mostly complete" without explaining remaining blockers.
+
+## B. Architecture Changes
+
+List:
+- Domain changes.
+- Database changes.
+- Repository changes.
+- Authorization changes.
+- API changes.
+
+## C. API Workflow Results
+
+Provide a table:
+
+| Workflow | API Execution | DB Verification | Result |
+|---|---|---|---|
+| Workspace | | | |
+| Project | | | |
+| Board | | | |
+| Board Columns | | | |
+| Issue Configuration | | | |
+| Issue | | | |
+| Comment | | | |
+| Label | | | |
+| Worklog | | | |
+| Issue Link | | | |
+| Sprint | | | |
+
+## D. E2E Test Data
+
+Provide the generated test data:
+
+- Test user identifiers.
+- Workspace IDs.
+- Project IDs.
+- Board IDs.
+- Issue IDs and keys.
+- Sprint IDs.
+
+Never include passwords, JWTs, refresh tokens, or other secrets.
+
+## E. Security Test Results
+
+Show each cross-Workspace test and its actual HTTP result.
+
+## F. Validation Results
+
+Show exact commands and outcomes:
+
+```text
+Unit tests:
+Integration tests:
+E2E API tests:
+Migration validation:
+Lint:
+TypeScript:
+Build:
+Database integrity:
+```
+
+## G. Files Changed
+
+List important changed files and why they changed.
+
+## H. Remaining Blockers
+
+List every unfinished feature, broken API, missing capability, or unverified assumption.
+
+## I. Frontend Integration Readiness
+
+Explicitly state:
+- Whether the frontend can safely remove `ProjectWorkspaceBlocked`.
+- Whether Issue APIs can now be integrated.
+- Whether Board and Sprint APIs can now be integrated.
+- Any response contract changes the frontend must adopt.
+
+Do not recommend removing the frontend security gate unless all relevant backend ownership and authorization checks have been implemented and verified.
+
+---
+
+# 19. FINAL NON-NEGOTIABLE RULE
+
+**Your job is to make the backend work, not merely explain why it does not work.**
+
+You must inspect, implement, run, observe, debug, fix, and rerun.
+
+The target is a coherent Jira-like backend where a user can:
+
+1. Register and authenticate.
+2. Create and access a Workspace.
+3. Create Projects inside that Workspace.
+4. Create Boards inside Projects.
+5. Configure Issue Types, Statuses, and Priorities.
+6. Create and manage Issues.
+7. Assign Issues to authorized users.
+8. Transition Issues through valid workflow states.
+9. Create Comments, Labels, Worklogs, and Issue Links.
+10. Create and manage Sprints.
+11. Assign Issues to Sprints.
+12. Start and complete Sprints.
+13. Retrieve all related data consistently.
+14. Be prevented from accessing data belonging to unauthorized Workspaces.
+
+All of these must work through real API calls with real persisted relationships.
+
+**Do not declare the backend ready until the complete flow has been executed and verified.**
