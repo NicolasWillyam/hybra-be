@@ -1,6 +1,6 @@
 # HYBRA Backend
 
-Backend service for **HYBRA**, a Jira-inspired project management platform designed to support workspace management, project collaboration, Agile workflows, issue tracking, and team productivity.
+Backend service for **HYBRA**, a project management platform designed to support Workspace management, Project collaboration, Agile workflows, Issue tracking, and team productivity.
 
 This application provides RESTful APIs, authentication, authorization, business logic, and data persistence for the HYBRA frontend.
 

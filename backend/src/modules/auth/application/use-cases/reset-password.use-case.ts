@@ -72,11 +72,10 @@ export class ResetPasswordUseCase {
 
       await repositories.sessions.revokeAllByUserId(
         user.getId(),
-        '',
         'password_reset',
       );
 
-      await repositories.sessionTokens.revokeAllByUserId(user.getId(), '');
+      await repositories.sessionTokens.revokeAllByUserId(user.getId());
 
       await repositories.auditLogs.save(
         AuditLog.create({

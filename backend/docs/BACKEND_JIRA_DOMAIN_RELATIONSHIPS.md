@@ -1,4 +1,4 @@
-# Jira Domain Relationship Map
+# HYBRA Domain Relationship Map
 
 ```text
 Workspace ──< WorkspaceMember

@@ -1,7 +1,7 @@
 # HYBRA API Integration Audit
 
 **Inspection date:** 2026-12-19  
-**Contract sources:** Backend controllers, DTOs, use cases, entities, repositories, and the existing audits in `backend/docs/` and `frontend/docs/`. No API server was listening on ports 3001, 3101, or 3106 during this phase. `backend/src/main.ts` configures Swagger at `/docs`; the current API contracts were checked against backend source.
+**Contract sources:** Backend controllers, DTOs, use cases, entities, repositories, live Swagger at `http://localhost:3106/docs-json`, and the existing audits in `backend/docs/` and `frontend/docs/`. Phase 5 ran the API against an isolated PostgreSQL database; see [HYBRA_E2E_TEST_REPORT.md](HYBRA_E2E_TEST_REPORT.md).
 
 ## Authenticated access and ownership
 
@@ -15,6 +15,7 @@ Existing backend security documentation states that Project access requires both
 |---|---|---|---|
 | List projects | `GET /api/v1/projects?offset=&limit=&search=` | Authenticated; project repository returns paginated items and total; user-scoped membership listing | Existing Projects directory and updated Your work project cards |
 | Current user | `GET /api/v1/users/me` | Authenticated user DTO with `id` | Existing auth repository; Your work uses authenticated user ID |
+| Current user profile | `GET/PATCH /api/v1/users/:id/profile` | Authenticated; the backend applies self/privileged-user authorization and maps the profile DTO | Profile settings repository/hook uses the profile route; no live profile edit was tested. Current working-tree auth-repository changes set the optional session profile enrichment to `null` and are unverified. |
 | List project issues | `GET /api/v1/projects/:projectId/issues?offset=&limit=&assigneeId=&sort=&direction=` | `ListIssuesDto` transforms integer pagination, supports assignee and sort filters; response is `{ items, total }`; issue entity exposes `issueKey`, `summary`, `statusCategory`, and `assigneeId` | Updated Your work assigned-issue tab |
 | Get Project | `GET /api/v1/projects/:projectId` | Authenticated; backend checks Project and Workspace membership; response includes `workspaceId` | Project route gate verifies active Workspace membership and selects that Workspace context |
 | List Project statuses | `GET /api/v1/projects/:projectId/issue-statuses` | Authenticated; checks Project membership; ensures defaults and returns persisted status IDs, categories, order, and initial/final flags | Board columns are mapped by status ID |
@@ -42,4 +43,4 @@ Backend controllers include Workspace and Project CRUD/member operations; Board 
 
 ## Verification limits
 
-This audit establishes source contracts, not live API availability or database persistence. No local API server was listening, so Swagger, database persistence, browser interaction, and cross-workspace E2E checks were not run in this phase. Existing backend test reports are prior evidence and are not represented as a fresh run.
+Phase 5 verified live API behavior and direct database persistence in a new isolated database. Authenticated login, Workspace and Project creation, Board setup, Issue lifecycle, collaboration records, Sprint lifecycle, and cross-workspace authorization are covered in the E2E report. The frontend server already occupied port 3000 and returned the Project route, but no browser automation was available; frontend interactions, token refresh in-browser, and refresh-after-mutation remain unverified. API E2E verification does not by itself verify that every frontend route is wired to those endpoints.

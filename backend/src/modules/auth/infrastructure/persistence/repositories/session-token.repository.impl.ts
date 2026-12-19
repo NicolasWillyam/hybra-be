@@ -121,30 +121,41 @@ export class SessionTokenRepositoryImpl implements SessionTokenRepository {
 
   async revokeAllByUserId(
     userId: string,
-    exceptSessionId: string,
+    exceptSessionId?: string,
   ): Promise<number> {
-    const result = await this.repository
-      .createQueryBuilder()
-      .update(SessionTokenOrmEntity)
-      .set({
-        revokedAt: new Date(),
-      })
-      .where(
-        `
+    const normalizedExceptId = exceptSessionId?.trim();
+    const whereSql = normalizedExceptId
+      ? `
       session_id IN (
         SELECT id
         FROM sessions
         WHERE user_id = :userId
           AND id != :exceptSessionId
       )
-    `,
+    `
+      : `
+      session_id IN (
+        SELECT id
+        FROM sessions
+        WHERE user_id = :userId
       )
-      .andWhere('revoked_at IS NULL')
-      .setParameters({
-        userId,
-        exceptSessionId,
+    `;
+
+    const query = this.repository
+      .createQueryBuilder()
+      .update(SessionTokenOrmEntity)
+      .set({
+        revokedAt: new Date(),
       })
-      .execute();
+      .where(whereSql)
+      .andWhere('revoked_at IS NULL')
+      .setParameter('userId', userId);
+
+    if (normalizedExceptId) {
+      query.setParameter('exceptSessionId', normalizedExceptId);
+    }
+
+    const result = await query.execute();
 
     return result.affected ?? 0;
   }

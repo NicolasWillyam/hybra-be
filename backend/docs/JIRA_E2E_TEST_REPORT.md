@@ -1,4 +1,4 @@
-# Jira API End-to-End Test Report
+# HYBRA API End-to-End Test Report
 
 ## Environment
 
@@ -97,7 +97,7 @@ All verifier integrity counts were zero: Projects without Workspace, missing own
 
 ## Remaining limitations
 
-- Profile display-name editing is not implemented; registration exposes username only.
+- Profile read/update routes exist in `UserController`, but this E2E run did not exercise profile edits. Do not interpret this report as profile-flow verification.
 - Epic records exist, but Epic-to-Story hierarchy is not supported. The fixture uses one supported Sub-task parent relationship.
 - Dedicated backlog listing/reordering APIs were not found; Sprint planning uses the implemented Sprint Issue endpoints.
 - `projects.workspace_id` remains nullable for legacy records with no authoritative ownership mapping. The new API-created fixture has non-null ownership; older unassigned Projects remain a database-wide limitation.

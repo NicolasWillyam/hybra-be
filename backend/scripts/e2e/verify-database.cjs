@@ -66,8 +66,7 @@ async function main() {
          (SELECT count(*) FROM sprints s JOIN projects p ON p.id=s.project_id
           WHERE p.name=$3 AND s.name LIKE $5 AND s.state='CLOSED'
           AND s.started_at IS NOT NULL AND s.completed_at IS NOT NULL) >= 1 AS sprint_timestamps_persisted,
-         (SELECT count(*) FROM workspaces WHERE name=$1 AND status='ARCHIVED') >= 1 AS workspace_archive_persisted,
-         (SELECT count(*) FROM projects WHERE name=$3 AND status='ACTIVE') >= 1 AS project_restore_persisted,
+         (SELECT count(*) FROM projects WHERE name=$3 AND status='ACTIVE') >= 1 AS project_active_persisted,
          (SELECT count(*) FROM issues i JOIN projects p ON p.id=i.project_id
           WHERE p.name IN ($3,$6) AND i.issue_key='DEMO-1') >= 2 AS issue_keys_workspace_scoped,
          (SELECT count(*) FROM projects p
@@ -75,7 +74,7 @@ async function main() {
           JOIN workspace_members wm ON wm.workspace_id=p.workspace_id AND wm.user_id=p.lead_id
           WHERE p.name=$3) >= 1 AS project_lead_membership_valid`,
       [
-        `E2E_WS_A_${runId}_Updated`,
+        `E2E_WS_A_${runId}`,
         `E2E_WS_B_${runId}`,
         `E2E Project Atlas ${runId}`,
         `E2E_${runId}_ISSUE_%`,

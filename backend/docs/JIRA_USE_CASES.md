@@ -1,4 +1,4 @@
-# Jira Backend Use Cases
+# HYBRA Backend Use Cases
 
 This catalog describes the HTTP behavior verified in the current NestJS backend. “Implemented” means the underlying API exists; “API verified” means exercised by the retained E2E fixture where stated. It does not imply an untested feature is complete.
 
@@ -15,10 +15,10 @@ This catalog describes the HTTP behavior verified in the current NestJS backend.
 
 - **Goal / actor:** Read the authenticated identity for display and attribution.
 - **Preconditions / trigger:** User is authenticated.
-- **Main flow:** `GET /auth/me` or `GET /users/me`.
+- **Main flow:** `GET /auth/me` or `GET /users/me`; read/update profile with `GET/PATCH /users/:id/profile`.
 - **Alternative / exception:** Missing/expired session returns 401.
-- **Rules / permissions:** Identity comes from the token/session.
-- **Postcondition / status:** Current identity returned. Profile update/display-name APIs are **NOT IMPLEMENTED**; registration currently accepts username only.
+- **Rules / permissions:** Identity comes from the token/session. User profile authorization permits a user to access their own profile; privileged user permissions govern access to other profiles.
+- **Postcondition / status:** Current identity and profile DTOs are available. The profile routes are implemented in `UserController`; frontend profile behavior has not been verified end to end.
 
 ## UC-03 — Create and Manage Workspace
 

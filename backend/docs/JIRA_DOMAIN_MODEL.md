@@ -1,4 +1,4 @@
-# Jira Backend Domain Model
+# HYBRA Backend Domain Model
 
 This describes the current NestJS/PostgreSQL implementation and the API-backed fixture. It distinguishes persisted relationships from concepts that are not implemented.
 
@@ -29,7 +29,7 @@ erDiagram
 
 ## Entity relationships
 
-- **User:** Authentication identity, verified/active status, optional username, roles, sessions, and devices. Registration completion assigns the default global role. The current public profile APIs are read-only.
+- **User:** Authentication identity, verified/active status, optional username, roles, profile, sessions, and devices. Registration completion assigns the default global role. Profile reads and updates are exposed through authenticated user routes and are authorized against the target user.
 - **Workspace:** One `owner_id`, name, slug, and ACTIVE/ARCHIVED status. `workspace_members` stores the owner's OWNER membership plus ADMIN/MEMBER entries; membership uniqueness is `(workspace_id,user_id)`.
 - **Project:** `workspace_id` resolves tenant ownership. Project keys are unique within Workspace. Project roles (ADMIN, DEVELOPER, VIEWER) are separate from Workspace roles. The Project lead must be a Project member.
 - **Board:** Has a `project_id`; columns and JSON filters are Board-owned. Columns point to statuses in the Board's Project.

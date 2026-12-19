@@ -2,7 +2,7 @@
 
 ### A Unified Workspace for Modern Team Collaboration
 
-HYBRA is a Jira-inspired project management platform designed to help teams organize workspaces, manage projects, collaborate on tasks, and execute Agile workflows in a unified environment.
+HYBRA is a project management and collaboration platform designed to help teams organize Workspaces, manage Projects, coordinate Issues, and run Agile workflows in one environment.
 
 The platform provides workspace management, project organization, Kanban boards, issue tracking, backlog management, sprint planning, and team collaboration through a modern web application backed by a modular REST API.
 
@@ -826,12 +826,17 @@ Shared documentation belongs in the root `docs/` directory.
 
 | Document                             | Purpose                                |
 | ------------------------------------ | -------------------------------------- |
-| `HYBRA_PRODUCT_OVERVIEW.md`          | Product vision and scope               |
-| `HYBRA_USE_CASES.md`                 | Business use cases                     |
-| `HYBRA_USER_FLOWS.md`                | User journeys and workflows            |
-| `HYBRA_DOMAIN_MODEL.md`              | Domain entities and relationships      |
-| `HYBRA_API_CONTRACTS.md`             | API integration contracts              |
-| `HYBRA_REQUIREMENTS_TRACEABILITY.md` | Requirements-to-implementation mapping |
+| [HYBRA_PRODUCT_OVERVIEW.md](./docs/HYBRA_PRODUCT_OVERVIEW.md) | Product vision, scope, and current capability status |
+| [HYBRA_USE_CASES.md](./docs/HYBRA_USE_CASES.md) | Business use cases and evidence state |
+| [HYBRA_USER_FLOWS.md](./docs/HYBRA_USER_FLOWS.md) | User journeys and workflow limitations |
+| [HYBRA_DOMAIN_MODEL.md](./docs/HYBRA_DOMAIN_MODEL.md) | Domain ownership and database relationships |
+| [HYBRA_API_CONTRACTS.md](./docs/HYBRA_API_CONTRACTS.md) | API integration contracts and evidence boundaries |
+| [HYBRA_REQUIREMENTS_TRACEABILITY.md](./docs/HYBRA_REQUIREMENTS_TRACEABILITY.md) | Requirements-to-implementation mapping |
+| [HYBRA_REPOSITORY_AUDIT.md](./docs/HYBRA_REPOSITORY_AUDIT.md) | Repository discovery and existing gaps |
+| [HYBRA_API_INTEGRATION_AUDIT.md](./docs/HYBRA_API_INTEGRATION_AUDIT.md) | Frontend/backend integration findings |
+| [HYBRA_E2E_TEST_REPORT.md](./docs/HYBRA_E2E_TEST_REPORT.md) | Phase 5 API and database test evidence |
+| [HYBRA_IMPLEMENTATION_REPORT.md](./docs/HYBRA_IMPLEMENTATION_REPORT.md) | Phase 6 QA, Phase 7 documentation, and remaining actions |
+| [HYBRA_DESIGN_SYSTEM.md](./docs/HYBRA_DESIGN_SYSTEM.md) | Frontend tokens and interaction conventions |
 
 Application-specific documentation:
 

@@ -1,6 +1,6 @@
 # HYBRA Frontend
 
-Frontend application for **HYBRA**, a Jira-inspired project management platform focused on workspace collaboration, project management, Agile workflows, and issue tracking.
+Frontend application for **HYBRA**, a project management platform focused on Workspace collaboration, Project management, Agile workflows, and Issue tracking.
 
 The frontend provides the user interface and interaction layer for HYBRA, integrating with the HYBRA Backend through authenticated REST APIs.
 

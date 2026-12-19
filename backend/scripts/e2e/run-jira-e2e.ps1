@@ -81,6 +81,14 @@ $summary1 = "E2E_$($env:E2E_RUN_ID)_ISSUE_001"
 $summary2 = "E2E_$($env:E2E_RUN_ID)_ISSUE_002"
 $issue1 = Invoke-Api POST "/projects/$($projectA.id)/issues" $tokens.a @{ summary = $summary1; issueTypeId = $types[0].id; statusId = $todo.id; priorityId = $priorities[0].id }
 $issue2 = Invoke-Api POST "/projects/$($projectA.id)/issues" $tokens.a @{ summary = $summary2; issueTypeId = $types[0].id; statusId = $todo.id; priorityId = $priorities[0].id }
+$projectBTypesResponse = Invoke-Api GET "/projects/$($projectB.id)/issue-types" $tokens.c
+$projectBStatusesResponse = Invoke-Api GET "/projects/$($projectB.id)/issue-statuses" $tokens.c
+$projectBPrioritiesResponse = Invoke-Api GET "/projects/$($projectB.id)/issue-priorities" $tokens.c
+$projectBTypes = if ($projectBTypesResponse.PSObject.Properties.Name -contains 'value') { @($projectBTypesResponse.value) } else { @($projectBTypesResponse) }
+$projectBStatuses = if ($projectBStatusesResponse.PSObject.Properties.Name -contains 'value') { @($projectBStatusesResponse.value) } else { @($projectBStatusesResponse) }
+$projectBPriorities = if ($projectBPrioritiesResponse.PSObject.Properties.Name -contains 'value') { @($projectBPrioritiesResponse.value) } else { @($projectBPrioritiesResponse) }
+$issueInProjectB = Invoke-Api POST "/projects/$($projectB.id)/issues" $tokens.c @{ summary = "E2E_$($env:E2E_RUN_ID)_PROJECT_B_ISSUE"; issueTypeId = $projectBTypes[0].id; statusId = ($projectBStatuses | Where-Object { $_.category -eq 'TO_DO' } | Select-Object -First 1).id; priorityId = $projectBPriorities[0].id }
+if ($issueInProjectB.issueKey -ne $issue1.issueKey) { throw 'Issue keys should be unique within a Project and may repeat across Workspaces.' }
 $null = Invoke-Api GET "/issues/$($issue1.id)" $tokens.a
 $updatedIssue = Invoke-Api PATCH "/issues/$($issue1.id)" $tokens.a @{ summary = "$summary1 updated"; assigneeId = $users.b.id }
 if ($updatedIssue.assigneeId -ne $users.b.id) { throw 'Issue assignment to the authorized project member was not persisted.' }

@@ -1,4 +1,4 @@
-# Jira Database Seed Report
+# HYBRA Database Seed Report
 
 ## Seed summary
 

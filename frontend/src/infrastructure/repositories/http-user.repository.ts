@@ -1,11 +1,17 @@
-import type { PaginatedResult, PaginationParams } from "@/shared/types/pagination.types";
+import type {
+  PaginatedResult,
+  PaginationParams,
+} from "@/shared/types/pagination.types";
 import type { User } from "@/domain/entities/user.entity";
 import type {
   UpdateProfileInput,
   UpdateUserInput,
   UserRepository,
 } from "@/domain/repositories/user.repository";
-import type { UserDto, UserProfileDto } from "@/infrastructure/mappers/user.mapper";
+import type {
+  UserDto,
+  UserProfileDto,
+} from "@/infrastructure/mappers/user.mapper";
 import { UserMapper } from "@/infrastructure/mappers/user.mapper";
 import { BaseApiRepository } from "./base-api.client";
 
@@ -17,12 +23,17 @@ interface UserListResponseDto {
   totalPages: number;
 }
 
-export class HttpUserRepository extends BaseApiRepository implements UserRepository {
+export class HttpUserRepository
+  extends BaseApiRepository
+  implements UserRepository
+{
   async getMe(): Promise<User> {
     return this.getUserWithProfile("/users/me");
   }
 
-  async getUsers(params: PaginationParams = {}): Promise<PaginatedResult<User>> {
+  async getUsers(
+    params: PaginationParams = {},
+  ): Promise<PaginatedResult<User>> {
     const page = params.page ?? 1;
     const limit = params.limit ?? 20;
     const response = await this.get<UserListResponseDto>(
@@ -37,7 +48,12 @@ export class HttpUserRepository extends BaseApiRepository implements UserReposit
           user.email.toLocaleLowerCase().includes(query),
       );
     }
-    return { items, total: response.total, page: response.page, limit: response.limit };
+    return {
+      items,
+      total: response.total,
+      page: response.page,
+      limit: response.limit,
+    };
   }
 
   getUserById(id: string): Promise<User> {
@@ -61,8 +77,14 @@ export class HttpUserRepository extends BaseApiRepository implements UserReposit
     return UserMapper.toDomain(user, profile);
   }
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await this.patch<void>("/users/me/password", { currentPassword, newPassword });
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
+    await this.patch<void>("/users/me/password", {
+      currentPassword,
+      newPassword,
+    });
   }
 
   async deleteUser(id: string): Promise<void> {
@@ -73,7 +95,9 @@ export class HttpUserRepository extends BaseApiRepository implements UserReposit
     const user = await this.get<UserDto>(path);
     let profile: UserProfileDto | null = null;
     try {
-      profile = await this.get<UserProfileDto>(`/users/${encodeURIComponent(user.id)}/profile`);
+      profile = await this.get<UserProfileDto>(
+        `/users/${encodeURIComponent(user.id)}/profile`,
+      );
     } catch {
       // The user DTO remains usable when no optional profile record exists.
     }

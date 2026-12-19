@@ -1,4 +1,4 @@
-# Jira User Flows
+# HYBRA User Flows
 
 This guide follows implemented backend APIs. User display-name/profile editing, Epic-to-child linking, and backlog-specific endpoints are not currently exposed; the flows below do not simulate those capabilities.
 
@@ -64,7 +64,7 @@ Issue creation returns a project-scoped issue key. The reporter defaults to the 
 
 ## Backlog to Sprint planning
 
-The supported planning flow is create Sprint → add Project Issues → reorder Sprint Issues → start → transition work → complete. Dedicated backlog list/reorder APIs were not found in the inspected route inventory, so this backend flow does not claim Jira-style backlog behavior. Sprint completion preserves the Sprint and its membership/lifecycle history.
+The supported planning flow is create Sprint → add Project Issues → reorder Sprint Issues → start → transition work → complete. Dedicated backlog list/reorder APIs were not found in the inspected route inventory, so this backend flow does not claim a dedicated backlog experience. Sprint completion preserves the Sprint and its membership/lifecycle history.
 
 ## Developer execution and QA
 

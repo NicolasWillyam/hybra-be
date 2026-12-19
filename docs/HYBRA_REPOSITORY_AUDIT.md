@@ -10,7 +10,7 @@
 - `frontend/AGENTS.md` contains Next.js 16 guidance requiring installed documentation to be read before edits. The App Router and `page` convention guides in `frontend/node_modules/next/dist/docs/` were read before changing the Your work route.
 - `backend/AGENTS.md` does not exist.
 - Root `docs/` did not exist. The required product overview, use cases, user flows, domain model, API contract, and traceability documents were therefore unavailable at root.
-- Backend has implementation and integration reports under `backend/docs/`, including `BACKEND_API_INTEGRATION_AUDIT.md`, `BACKEND_WORKSPACE_ISOLATION.md`, `BACKEND_E2E_TEST_REPORT.md`, and domain/flow reports. Some legacy report filenames use Jira terminology; they describe implementation history, not permission to show that name to users.
+- Backend has implementation and integration reports under `backend/docs/`, including `BACKEND_API_INTEGRATION_AUDIT.md`, `BACKEND_WORKSPACE_ISOLATION.md`, `BACKEND_E2E_TEST_REPORT.md`, and domain/flow reports. Some legacy filenames retain historical technical terminology.
 - Frontend has `frontend/docs/FRONTEND_API_INTEGRATION_AUDIT.md`. It documents a layered architecture and a broad API inventory, but the current UI still contains in-memory sample flows.
 
 ## Applications and validation entry points
@@ -38,3 +38,7 @@ The dashboard home and Your work screen previously rendered fixed project and is
 - The Project Board route now uses Board, status, column, and Issue APIs for loading and the supported creation/transition flows. Editing, assignment, collaboration, sprint planning, multiple-board selection, and drag ordering still need integration. The generic Task repository remains stale and must not be used for new Issue flows.
 - The live Swagger service was unavailable at the configured port during this inspection.
 - The frontend currently has pre-existing TypeScript and ESLint errors; see validation evidence in `HYBRA_REQUIREMENTS_TRACEABILITY.md` and the implementation report.
+
+## Phase 7 documentation update (2026-12-20)
+
+The root Product Overview, Use Cases, User Flows, Domain Model, and API Contracts were created from the inspected backend/frontend documentation, controller/DTO sources, and Phase 5 execution evidence. The root README now links those documents. Product-facing README and audit headings use HYBRA identity; technical fixture names and legacy document filenames remain unchanged for compatibility. Password reset delivery is recorded as incomplete, and profile routes are recorded from the current user controller source rather than the older E2E report's stale limitation.

@@ -15,7 +15,7 @@ The Board API now exposes `GET /api/v1/boards/:boardId/columns`; the Issue API e
 - Project creation and creator membership are transactional. Workspace-scoped duplicate keys return conflict. Project leads must also be Project and Workspace members.
 - Existing unassigned Projects remain inaccessible until reviewed mappings are supplied. This blocks legacy data migration completion, not new Workspace-scoped Project creation.
 
-## Jira API routes
+## HYBRA API routes
 
 The current OpenAPI document includes the expected Issue, Issue Configuration, Comment, Label, Board/column/filter, Worklog, Issue Link, and Sprint routes under `/api/v1`. Issue list supports `offset`, `limit`, `search`, `statusId`, `assigneeId`, `reporterId`, `filterId`, `sort`, and `direction`. Numeric query values are transformed and validated. Issue creation DTO fields and enums are listed by Swagger; Issue, comments, labels, configuration records, worklogs, and some Sprint responses remain generic or incomplete in OpenAPI.
 

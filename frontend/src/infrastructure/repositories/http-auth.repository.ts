@@ -7,7 +7,10 @@ import type {
   RegisterInput,
 } from "@/domain/repositories/auth.repository";
 import { tokenStorage } from "@/infrastructure/auth/token-storage";
-import type { UserDto, UserProfileDto } from "@/infrastructure/mappers/user.mapper";
+import type {
+  UserDto,
+  UserProfileDto,
+} from "@/infrastructure/mappers/user.mapper";
 import { UserMapper } from "@/infrastructure/mappers/user.mapper";
 import { ApiError, type HttpClient } from "../http/http-client";
 
@@ -52,8 +55,11 @@ export class HttpAuthRepository implements AuthRepository {
     await this.http.post("/auth/register", input, { skipAuthRefresh: true });
   }
 
-  async refresh(refreshToken = tokenStorage.getRefreshToken() ?? undefined): Promise<AuthTokens> {
-    if (!refreshToken) throw new Error("Your session has expired. Please log in again.");
+  async refresh(
+    refreshToken = tokenStorage.getRefreshToken() ?? undefined,
+  ): Promise<AuthTokens> {
+    if (!refreshToken)
+      throw new Error("Your session has expired. Please log in again.");
 
     const tokens = await this.http.post<AuthTokenResponse>(
       "/auth/refresh",
@@ -79,7 +85,8 @@ export class HttpAuthRepository implements AuthRepository {
     const dto = await this.http.get<UserDto>("/users/me");
     let profile: UserProfileDto | null = null;
     try {
-      profile = await this.http.get<UserProfileDto>(`/users/${dto.id}/profile`);
+      // profile = await this.http.get<UserProfileDto>(`/users/${dto.id}/profile`);
+      profile = null;
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 404) {
         throw error;
@@ -90,7 +97,11 @@ export class HttpAuthRepository implements AuthRepository {
   }
 
   async forgotPassword(email: string): Promise<void> {
-    await this.http.post("/auth/forgot-password", { email }, { skipAuthRefresh: true });
+    await this.http.post(
+      "/auth/forgot-password",
+      { email },
+      { skipAuthRefresh: true },
+    );
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {
@@ -102,11 +113,19 @@ export class HttpAuthRepository implements AuthRepository {
   }
 
   async verifyEmail(token: string): Promise<void> {
-    await this.http.post("/auth/verify-email", { token }, { skipAuthRefresh: true });
+    await this.http.post(
+      "/auth/verify-email",
+      { token },
+      { skipAuthRefresh: true },
+    );
   }
 
   async resendVerification(email: string): Promise<void> {
-    await this.http.post("/auth/resend-verification", { email }, { skipAuthRefresh: true });
+    await this.http.post(
+      "/auth/resend-verification",
+      { email },
+      { skipAuthRefresh: true },
+    );
   }
 
   async requestRegisterOtp(email: string): Promise<void> {
@@ -123,7 +142,8 @@ export class HttpAuthRepository implements AuthRepository {
       { email, otp },
       { skipAuthRefresh: true },
     );
-    if (!result.registrationTicket) throw new Error("The API did not return a registration ticket.");
+    if (!result.registrationTicket)
+      throw new Error("The API did not return a registration ticket.");
     return result.registrationTicket;
   }
 

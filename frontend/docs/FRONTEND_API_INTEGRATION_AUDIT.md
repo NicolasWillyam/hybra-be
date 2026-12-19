@@ -4,6 +4,8 @@
 **Frontend:** Next.js App Router, React, TypeScript strict.  
 **Backend contract:** live OpenAPI 3.0.0 from Swagger UI embedded spec at http://localhost:3001/docs (the common /api-json and /openapi.json candidates return 404).
 
+The current root [API contract summary](../../docs/HYBRA_API_CONTRACTS.md) and [integration audit](../../docs/HYBRA_API_INTEGRATION_AUDIT.md) include later Phase 5 execution evidence. This file remains the detailed inventory captured on its audit date; recheck current Swagger and source before relying on any individual response schema.
+
 ## 1. Current frontend architecture
 
 - **Framework:** Next.js 16.5.1, React 19.3.1, TypeScript strict mode.
@@ -13,7 +15,7 @@
 - **Styling:** Tailwind CSS 4, `globals.css`, shadcn-generated tokens, utility classes, Geist font. Primitives draw from `@base-ui/react` and Radix.
 - **UI:** `src/components/ui` and `src/presentation/components/ui` both contain Button/Input/Badge/Separator primitives. Feature components live under presentation auth, board, layout, onboarding, projects, settings, task, and workspace folders.
 - **Routes present:** login, register, forgot password, onboarding; dashboard home, work list, projects, project board/list/settings; profile/security/access-control/audit-log settings. No dedicated workspace, sprint, issue detail, sessions/devices, or API-key routes were found.
-- **Existing Jira-like shell:** dashboard layout has a responsive header, project sidebar, search shortcut, account menu, help/notification menus. A shared authenticated user now feeds both shell menus; the duplicate profile request was removed.
+- **Existing HYBRA shell:** dashboard layout has a responsive header, project sidebar, search shortcut, account menu, help/notification menus. A shared authenticated user now feeds both shell menus; the duplicate profile request was removed.
 
 ## Backend API inventory
 
@@ -322,7 +324,7 @@ Auth-specific facts verified in DTO/controller/use-case source:
 - OTP request/resend accept email; verification requires email and a six-digit numeric OTP and returns `registrationTicket` and `expiresIn`. Complete requires registrationTicket and password, accepts optional username (3–30 characters matching alphanumeric/underscore), creates the account, and does **not** issue auth tokens. The frontend must then direct the user to login.
 - No OAuth/social sign-in endpoints are documented.
 
-## 4. Recommended shared Jira-like UI architecture
+## 4. Recommended shared HYBRA product UI architecture
 
 Keep App Router and current layers. Consolidate primitives under `src/components/ui`; adapt duplicate consumers incrementally. Keep feature views under `src/presentation/components` and API work in feature services/repositories/use cases.
 

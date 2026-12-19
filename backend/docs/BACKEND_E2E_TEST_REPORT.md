@@ -1,4 +1,4 @@
-# Backend Jira E2E Test Report
+# HYBRA Backend E2E Test Report
 
 **Status:** Authenticated API workflow and direct database relationship verification passed against isolated PostgreSQL database `jira_e2e_codex_20261219` on 2026-12-19, run `phase3g_codex_20261219`.
 
