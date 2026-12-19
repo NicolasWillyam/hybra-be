@@ -70,10 +70,9 @@ export class ForgotPasswordUseCase {
       await repositories.verificationTokens.save(resetToken);
     });
 
-    // TODO: Reopen when deploy
-    // await this.emailProvider.sendPasswordResetEmail({
-    //   email: user.getEmail(),
-    //   token,
-    // });
+    await this.emailProvider.sendPasswordResetEmail({
+      email: user.getEmail(),
+      token,
+    });
   }
 }

@@ -28,7 +28,7 @@ This is a summary; see [HYBRA Domain Model](HYBRA_DOMAIN_MODEL.md) for ownership
 
 | Area | Backend capability | Frontend / verification state |
 |---|---|---|
-| Accounts | Registration OTP, login, refresh/logout, email verification, password recovery routes, sessions | Authentication UI exists; current-user refresh flow is not browser-verified. Password-reset email delivery is currently disabled in the use case. |
+| Accounts | Registration OTP, login, refresh/logout, email verification, password recovery, sessions | Password recovery passed an isolated API/outbox journey with session revocation and new-password login. External email delivery and browser auth flows remain unverified. |
 | Workspaces | Create/list/read/update/archive, membership operations, member authorization | Workspace navigation exists; Phase 5 verified API ownership and non-member denial. Browser switching is not verified. |
 | Projects | Create/list/read/update, members, archive/restore, Workspace ownership | Project route and Board integration exist; browser authorization and context switching remain unverified. |
 | Boards | Scrum/Kanban Boards, columns, ordering, filters | Project Board loads and supports a limited creation/Issue workflow. Full Board UX is not verified. |

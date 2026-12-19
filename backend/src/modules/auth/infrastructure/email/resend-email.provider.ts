@@ -41,7 +41,7 @@ export class ResendEmailProvider implements EmailProvider {
       subject: 'Verify your email address',
       html: `
         <h2>Verify your email</h2>
-        <p>Thanks for creating your GoMart account.</p>
+        <p>Thanks for creating your HYBRA account.</p>
         <p>Please click the button below to verify your email address.</p>
         <p>
           <a
@@ -71,7 +71,25 @@ export class ResendEmailProvider implements EmailProvider {
     email: string;
     token: string;
   }): Promise<void> {
-    const resetUrl = `${this.frontendUrl}/reset-password?token=${encodeURIComponent(input.token)}`;
+    const resetPath = `/reset-password?token=${encodeURIComponent(input.token)}`;
+    const frontendUrl = this.frontendUrl.replace(/\/+$/, '');
+    const resetUrl = frontendUrl ? `${frontendUrl}${resetPath}` : resetPath;
+
+    if (this.localOutboxPath) {
+      await mkdir(dirname(this.localOutboxPath), { recursive: true });
+      await appendFile(
+        this.localOutboxPath,
+        `${JSON.stringify({
+          type: 'password-reset',
+          email: input.email,
+          token: input.token,
+          resetUrl,
+          createdAt: new Date().toISOString(),
+        })}\n`,
+        { mode: 0o600 },
+      );
+      return;
+    }
 
     const { error } = await this.getResend().emails.send({
       from: this.from,
@@ -79,7 +97,7 @@ export class ResendEmailProvider implements EmailProvider {
       subject: 'Reset your password',
       html: `
         <h2>Password reset</h2>
-        <p>We received a request to reset your GoMart password.</p>
+        <p>We received a request to reset your HYBRA password.</p>
         <p>Click the button below to choose a new password.</p>
         <p>
           <a

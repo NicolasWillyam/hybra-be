@@ -15,7 +15,7 @@ flowchart TD
     D -->|Invalid credentials| G[Show authentication error]
 ```
 
-Registration OTP and sign-in were exercised through backend APIs in retained test reports. Password recovery is not complete: the forgot-password use case currently does not send the persisted reset token to the user.
+Registration OTP and sign-in were exercised through backend APIs in retained test reports. Password recovery now persists and sends reset tokens through the configured email provider; local E2E mode writes reset messages to the private development outbox. An isolated API run confirmed the full token/reset/revocation/new-login sequence. External email delivery still needs a controlled provider smoke test.
 
 ## Workspace and Project onboarding
 

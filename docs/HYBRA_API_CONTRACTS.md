@@ -19,7 +19,7 @@ Protected routes use the existing bearer access token. Public authentication flo
 | Login | `POST /auth/login` | `email`, `password` | Phase 5 authenticated four isolated fixture users. |
 | Refresh / logout | `POST /auth/refresh`, `POST /auth/logout` | Refresh request per DTO; logout requires bearer session | Existing E2E reports cover rotation and revocation. |
 | Current user | `GET /users/me`, `GET /auth/me` | Bearer access token | Backend routes exist; browser refresh/current-user flow is not fully verified. |
-| Forgot / reset password | `POST /auth/forgot-password`, `POST /auth/reset-password` | Email, then reset token and new password per DTO | The forgotten-password use case currently does not send its saved reset token by email; do not treat the complete flow as available. |
+| Forgot / reset password | `POST /auth/forgot-password`, `POST /auth/reset-password` | Email, then reset token and new password per DTO | Isolated API verification returned 202/204, revoked the old refresh token (401), and accepted the new password. The development-only E2E outbox is verified; external Resend delivery is not. |
 | User profile | `GET/PATCH /users/:id/profile` | Profile DTO | Backend controller exposes these routes; frontend/profile behavior needs end-to-end validation. |
 
 ## Workspace and Project

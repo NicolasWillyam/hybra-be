@@ -16,7 +16,7 @@ flowchart TD
     D -->|Invalid credentials| Y[Show authentication error]
 ```
 
-With local E2E mode enabled, the OTP email is written to the private ignored `.local-e2e/mail-outbox.jsonl` file. Normal development uses the configured email provider.
+With local E2E mode enabled, registration OTP and password-reset messages are written to the private ignored local outbox. Normal operation uses the configured email provider. Reset-token values must not be written to application logs.
 
 ## Workspace members and Project creation
 

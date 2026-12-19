@@ -18,7 +18,7 @@ Backend QA passed after reconciling a session-token repository interface mismatc
 
 Phase 5 exercised authenticated login; Workspace and Project creation; Board, column, and filter setup; Issue create/read/update/assignment/transition; labels; comments; worklogs; Issue Links; and Sprint create/membership/reorder/start/complete. Swagger `/docs-json` returned HTTP 200. The detailed run and response codes are in [HYBRA_E2E_TEST_REPORT.md](HYBRA_E2E_TEST_REPORT.md).
 
-The password-reset API was not exercised in Phase 6. The forgot-password use case currently persists a reset token but has its email-provider call commented out, so users cannot receive the reset token through the normal flow.
+The password-reset API was not exercised in Phase 6. The follow-up below restored provider delivery and verified the flow through the local E2E outbox; external provider delivery remains untested.
 
 ## 4. UI/UX
 
@@ -28,7 +28,7 @@ No UI source was changed in Phase 6. Focused ESLint passed for the Phase 4 Proje
 
 - Phase 5 API E2E assertions passed for Workspace ownership, same-Workspace duplicate Project key rejection, cross-Workspace Project isolation, Issue lifecycle, collaboration persistence, and Sprint lifecycle.
 - The default database was not used for test writes. The E2E test used a dedicated `jira_e2e_*` database.
-- Reset-password revocation now compiles with the repository contract, but no dedicated password-reset test exists and the complete reset-email journey is incomplete.
+- Password recovery tests cover valid and invalid reset states, password update, revocation of all user sessions/refresh tokens, and audit recording. The isolated API journey confirmed that the old refresh token fails and the new password works.
 
 ## 6. Database
 
@@ -38,7 +38,7 @@ Phase 5 applied 18 migrations and database seeds to isolated database `jira_e2e_
 
 - Removed logs that included reset-token values, email addresses, and user objects.
 - Phase 5 returned the expected 403 for unauthorized Workspace, Project, Issue, Board, and Sprint access; cross-Project Label assignment returned 400.
-- The forgot-password email delivery being disabled is a recovery-flow defect. No passwords, tokens, or secrets were written to this report.
+- Phase 6 removed logs that included reset-token values, email addresses, and user objects. The follow-up sends through the configured email provider or, in development E2E mode, writes to the local outbox. External delivery remains unverified. No passwords or tokens are recorded here.
 
 ## 8. Validation
 
@@ -60,7 +60,7 @@ The Phase 5 API E2E and database verifier also passed; see the E2E report for de
 
 - **IMPLEMENTED AND VERIFIED:** Backend API/database E2E scenarios listed in the Phase 5 report; backend unit suite, app initialization E2E, lint exit status, and build.
 - **IMPLEMENTED BUT NOT FULLY VERIFIED:** Frontend Workspace/Project/Board interactions, authentication refresh, direct URL behavior, and refresh-after-mutation; no browser tests were run.
-- **PARTIALLY IMPLEMENTED:** Password reset revokes sessions and refresh tokens, but forgot-password email delivery is commented out and no reset-specific test exists.
+- **IMPLEMENTED BUT NOT FULLY VERIFIED:** Password recovery passed isolated API/outbox verification and focused unit tests. External provider delivery and browser flow remain unverified.
 - **IMPLEMENTED BUT NOT FULLY VERIFIED:** Backend profile read/update routes and frontend profile settings repository/hook exist. No profile mutation journey was tested. The current working tree has an unverified change that omits optional profile enrichment from the auth repository.
 - **PARTIALLY IMPLEMENTED:** Board and Issue UI; supported API behavior is broader than current integrated screens.
 - **BLOCKED BY ENVIRONMENT:** Browser E2E because the existing dev server held the shared Next.js development lock. Frontend production build was left unrun to avoid mutating the active server's `.next` output.
@@ -68,11 +68,19 @@ The Phase 5 API E2E and database verifier also passed; see the E2E report for de
 
 ## 10. Next Engineering Actions
 
-1. Restore a safe password-reset email delivery path, then add focused tests for valid, expired, reused, and invalid tokens and session revocation.
-2. Verify profile fetch/update behavior from the auth context and profile settings, including refresh after save.
+1. Verify actual Resend delivery with a controlled test recipient; do not use real user addresses for this smoke test.
+2. Verify profile fetch/update behavior from auth context and profile settings, including refresh after save.
 3. Resolve the frontend Button filename casing collision and UI type/lint errors, including the missing `Input` import.
 4. Run the frontend build and browser E2E in an isolated browser environment after resolving the existing Next.js dev lock.
 5. Continue the incomplete Issue editor, collaboration, and Sprint UI workflows.
+
+## Password Recovery Follow-up — 2026-12-20
+
+Restored password-reset delivery through the configured `EmailProvider`. In development E2E mode, reset messages are written to the configured private outbox with a relative reset URL, so no external email service is required for local tests. Updated email copy to HYBRA branding and added tests for request handling, hashed token persistence, expiration, wrong-purpose/consumed tokens, password change, session and refresh-token revocation, audit logging, and outbox output.
+
+An isolated API run against `jira_e2e_codex_phase5r2_20261219` observed `POST /auth/forgot-password` → 202, `POST /auth/reset-password` → 204, the old refresh token → 401, and successful login plus `GET /users/me` with the new password. No email was sent externally. The temporary outbox contained the test reset message; the backend process was stopped after verification.
+
+Follow-up validation: backend build passed; backend lint passed with existing warnings; all 9 backend unit suites and 25 tests passed. External provider delivery remains unverified.
 
 ## Phase 7 — Documentation and Final Delivery
 

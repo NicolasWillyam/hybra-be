@@ -835,7 +835,7 @@ Shared documentation belongs in the root `docs/` directory.
 | [HYBRA_REPOSITORY_AUDIT.md](./docs/HYBRA_REPOSITORY_AUDIT.md) | Repository discovery and existing gaps |
 | [HYBRA_API_INTEGRATION_AUDIT.md](./docs/HYBRA_API_INTEGRATION_AUDIT.md) | Frontend/backend integration findings |
 | [HYBRA_E2E_TEST_REPORT.md](./docs/HYBRA_E2E_TEST_REPORT.md) | Phase 5 API and database test evidence |
-| [HYBRA_IMPLEMENTATION_REPORT.md](./docs/HYBRA_IMPLEMENTATION_REPORT.md) | Phase 6 QA, Phase 7 documentation, and remaining actions |
+| [HYBRA_IMPLEMENTATION_REPORT.md](./docs/HYBRA_IMPLEMENTATION_REPORT.md) | QA, Phase 7 documentation, password-recovery follow-up, and remaining actions |
 | [HYBRA_DESIGN_SYSTEM.md](./docs/HYBRA_DESIGN_SYSTEM.md) | Frontend tokens and interaction conventions |
 
 Application-specific documentation:
