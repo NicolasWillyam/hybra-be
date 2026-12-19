@@ -29,7 +29,7 @@
 
 ## Implemented slice
 
-The Your work screen previously rendered fixed project and issue examples from `InMemoryYourWorkRepository`, exposed an empty-state preview toggle, and allowed local-only favorites. The route now loads the authenticated user's workspace-scoped projects and assigned issues from the existing API client, paginates both collections, and reports loading, empty, access, and network states. Personal activity, recently viewed, and saved-item tabs explicitly report that corresponding backend capabilities are unavailable.
+The dashboard home and Your work screen previously rendered fixed project and issue examples from `InMemoryYourWorkRepository`, exposed an empty-state preview toggle, and allowed local-only favorites. Dashboard home now redirects to `/works`. That route loads the authenticated user's workspace-scoped projects and assigned issues from the existing API client, paginates both collections, and reports loading, empty, access, and network states. Personal activity, recently viewed, and saved-item tabs explicitly report that corresponding backend capabilities are unavailable. The unused fake overview repository, types, and use cases were removed.
 
 ## Known repository gaps
 

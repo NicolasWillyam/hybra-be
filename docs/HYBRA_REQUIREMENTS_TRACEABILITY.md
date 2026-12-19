@@ -19,7 +19,7 @@ Statuses reflect this repository inspection and the Your work implementation sli
 
 ## Evidence and limitations
 
-- Your work route lint: `npx.cmd eslint 'src/app/(dashboard)/works/page.tsx'` passed on 2026-12-19.
+- Your work route lint: `npx.cmd eslint 'src/app/(dashboard)/works/page.tsx'` passed on 2026-12-19. Dashboard home redirects to that API-backed route.
 - Frontend TypeScript check `npx.cmd tsc --noEmit` still fails on existing errors in other routes/components, including unsupported `asChild` props, duplicate `Button.tsx`/`button.tsx` casing, unsupported button variants, and missing `Input` import. No errors were reported for the updated Your work route after the change.
-- Full frontend lint reports 10 errors and 28 warnings elsewhere; initial run also identified and then fixed this change's effect/memoization lint errors. Current Your work route passes isolated ESLint.
+- Full frontend lint reports 8 errors and 28 warnings elsewhere; the initial run also identified and then fixed this change's effect/memoization lint errors. Current Your work and dashboard redirect routes pass isolated ESLint.
 - `http://localhost:3001/docs-json` timed out. No fresh API mutation, database persistence check, browser journey, or cross-workspace E2E was run.
