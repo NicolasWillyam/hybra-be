@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 
@@ -24,6 +25,8 @@ import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-gu
 
 @Controller('users/:userId/roles')
 @UseGuards(JwtAuthGuard)
+@ApiTags('User Roles')
+@ApiBearerAuth()
 export class UserRoleController {
   constructor(
     private readonly getUserRolesUseCase: GetUserRolesUseCase,

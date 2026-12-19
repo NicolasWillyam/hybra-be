@@ -122,6 +122,7 @@ export class User {
   verifyEmail(): void {
     this.emailVerified = true;
     this.emailVerifiedAt = new Date();
+    this.status = UserStatus.ACTIVE;
     this.updatedAt = new Date();
   }
 

@@ -12,6 +12,11 @@ import { TypeOrmUnitOfWork } from './shared/infrastructure/database/typeorm-unit
 import { SharedModule } from './shared/shared.module';
 import { AuthorizationModule } from './modules/authorization/infrastructure/authorization.module';
 import { AuditLogModule } from './modules/audit-log/audit-log.module';
+import { ProjectModule } from './modules/project/project.module';
+import { WorkspaceModule } from './modules/workspace/workspace.module';
+import { BoardModule } from './modules/board/board.module';
+import { IssueModule } from './modules/issue/issue.module';
+import { SprintModule } from './modules/sprint/sprint.module';
 
 @Module({
   imports: [
@@ -42,6 +47,11 @@ import { AuditLogModule } from './modules/audit-log/audit-log.module';
     UsersModule,
     AuthModule,
     AuthorizationModule,
+    ProjectModule,
+    WorkspaceModule,
+    BoardModule,
+    IssueModule,
+    SprintModule,
     AuditLogModule,
   ],
   providers: [

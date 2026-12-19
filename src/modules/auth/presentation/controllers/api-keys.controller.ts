@@ -11,6 +11,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { type Request } from 'express';
 
@@ -27,6 +28,8 @@ import { ListApiKeysQueryDto } from '../dto/list-api-keys-query.dto';
 
 @Controller('api-keys')
 @UseGuards(JwtAuthGuard)
+@ApiTags('API Keys')
+@ApiBearerAuth()
 export class ApiKeysController {
   constructor(
     private readonly createApiKeyUseCase: CreateApiKeyUseCase,

@@ -4,6 +4,7 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
+  Logger,
 } from '@nestjs/common';
 
 import { Response } from 'express';
@@ -21,6 +22,8 @@ import { TooManyApiKeyRequestsError } from '../../../../modules/auth/application
 
 @Catch()
 export class AppExceptionFilter implements ExceptionFilter {
+  private readonly logger = new Logger(AppExceptionFilter.name);
+
   catch(exception: unknown, host: ArgumentsHost): void {
     const context = host.switchToHttp();
     const response = context.getResponse<Response>();
@@ -137,6 +140,7 @@ export class AppExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof Error) {
+      this.logger.error(exception.message, exception.stack);
       response.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
         statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
         code: 'INTERNAL_SERVER_ERROR',

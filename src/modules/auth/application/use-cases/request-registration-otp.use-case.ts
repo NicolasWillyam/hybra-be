@@ -80,8 +80,6 @@ export class RequestRegistrationOtpUseCase {
 
     const otp = this.otpGenerator.generate();
 
-    console.log('OTP :', otp);
-
     const challenge = RegistrationChallenge.create({
       id: existing?.id ?? this.idGenerator.generate(),
       email,
@@ -99,6 +97,6 @@ export class RequestRegistrationOtpUseCase {
 
     await this.challengeRepository.save(challenge);
 
-    // await this.emailProvider.sendRegistrationOtp(email, otp);
+    await this.emailProvider.sendRegistrationOtp(email, otp);
   }
 }

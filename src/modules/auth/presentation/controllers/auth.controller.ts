@@ -8,6 +8,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 
 import { RegisterUserUseCase } from '../../application/use-cases/register-user.use-case';
@@ -47,6 +48,7 @@ import { type CurrentUserModel } from '../../application/models/current-user.mod
 import { type AuthenticatedUser } from '../../application/models/authenticated-user';
 
 @Controller('auth')
+@ApiTags('Authentication')
 export class AuthController {
   constructor(
     private readonly registerUserUseCase: RegisterUserUseCase,
@@ -102,6 +104,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@CurrentUser() user: CurrentUserModel): Promise<void> {
@@ -144,6 +147,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   async getMe(
     @CurrentUser() user: CurrentUserModel,
@@ -152,6 +156,7 @@ export class AuthController {
   }
 
   @Get('users')
+  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PermissionGuard)
   @RequirePermission('users.read')
   getUsers(@CurrentUser() user: AuthenticatedUser) {
@@ -174,9 +179,7 @@ export class AuthController {
   @Post('register/request-otp')
   @HttpCode(HttpStatus.OK)
   async requestRegistrationOtpHandler(@Body() dto: RequestRegistrationOtpDto) {
-    const otp = await this.requestRegistrationOtp.execute(dto);
-
-    console.log(otp);
+    await this.requestRegistrationOtp.execute(dto);
 
     return {
       message: 'If this email is eligible, a verification code will be sent.',

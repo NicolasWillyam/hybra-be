@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { ListDevicesUseCase } from '../../application/use-cases/list-devices.use-case';
 import { GetDeviceUseCase } from '../../application/use-cases/get-device.use-case';
 import { RevokeDeviceUseCase } from '../../application/use-cases/revoke-device.use-case';
@@ -21,6 +22,8 @@ import { CurrentUser } from '../http/decorators/current-user.decorator';
 
 @Controller('devices')
 @UseGuards(JwtAuthGuard)
+@ApiTags('Devices')
+@ApiBearerAuth()
 export class DeviceController {
   constructor(
     private readonly listDevicesUseCase: ListDevicesUseCase,

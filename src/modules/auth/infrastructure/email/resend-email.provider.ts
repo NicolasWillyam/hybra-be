@@ -1,20 +1,30 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
+import { appendFile, mkdir } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 
 import { EmailProvider } from '../../application/ports/email-provider.port';
 
 @Injectable()
 export class ResendEmailProvider implements EmailProvider {
-  private readonly resend: Resend;
+  private readonly resend?: Resend;
   private readonly from: string;
   private readonly frontendUrl: string;
+  private readonly localOutboxPath?: string;
 
   constructor(private readonly configService: ConfigService) {
+    const outbox = this.configService.get<string>('E2E_LOCAL_EMAIL_OUTBOX');
+    if (outbox && this.configService.get<string>('APP_ENV') === 'development') {
+      this.localOutboxPath = resolve(outbox);
+      this.from = '';
+      this.frontendUrl = '';
+      return;
+    }
+
     this.resend = new Resend(
       this.configService.getOrThrow<string>('RESEND_API_KEY'),
     );
-
     this.from = this.configService.getOrThrow<string>('EMAIL_FROM');
     this.frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
   }
@@ -25,7 +35,7 @@ export class ResendEmailProvider implements EmailProvider {
   }): Promise<void> {
     const verificationUrl = `${this.frontendUrl}/verify-email?token=${encodeURIComponent(input.token)}`;
 
-    const { error } = await this.resend.emails.send({
+    const { error } = await this.getResend().emails.send({
       from: this.from,
       to: [input.email],
       subject: 'Verify your email address',
@@ -63,7 +73,7 @@ export class ResendEmailProvider implements EmailProvider {
   }): Promise<void> {
     const resetUrl = `${this.frontendUrl}/reset-password?token=${encodeURIComponent(input.token)}`;
 
-    const { error } = await this.resend.emails.send({
+    const { error } = await this.getResend().emails.send({
       from: this.from,
       to: [input.email],
       subject: 'Reset your password',
@@ -97,7 +107,17 @@ export class ResendEmailProvider implements EmailProvider {
   }
 
   async sendRegistrationOtp(email: string, otp: string): Promise<void> {
-    const { error } = await this.resend.emails.send({
+    if (this.localOutboxPath) {
+      await mkdir(dirname(this.localOutboxPath), { recursive: true });
+      await appendFile(
+        this.localOutboxPath,
+        `${JSON.stringify({ type: 'registration-otp', email, otp, createdAt: new Date().toISOString() })}\n`,
+        { mode: 0o600 },
+      );
+      return;
+    }
+
+    const { error } = await this.getResend().emails.send({
       from: this.from,
       to: email,
       subject: 'Verify your email address',
@@ -125,5 +145,12 @@ export class ResendEmailProvider implements EmailProvider {
     if (error) {
       throw new Error(`Failed to send registration OTP: ${error.message}`);
     }
+  }
+
+  private getResend(): Resend {
+    if (!this.resend) {
+      throw new Error('Email delivery is unavailable in local E2E outbox mode.');
+    }
+    return this.resend;
   }
 }

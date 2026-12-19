@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 
@@ -35,6 +36,8 @@ import { ChangePasswordDto } from '../http/dtos/change-password.dto';
 import { ChangePasswordUseCase } from '../../application/use-cases/change-password.use-case';
 
 @Controller('users')
+@ApiTags('Users')
+@ApiBearerAuth()
 export class UserController {
   constructor(
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
@@ -60,7 +63,6 @@ export class UserController {
     @CurrentUser()
     user: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    console.log(user);
     const result = await this.getCurrentUserUseCase.execute({
       userId: user.userId,
     });
@@ -151,16 +153,12 @@ export class UserController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ChangePasswordDto,
   ): Promise<void> {
-    try {
-      await this.changePasswordUseCase.execute({
-        userId: user.userId,
-        currentSessionId: user.sessionId,
-        currentPassword: dto.currentPassword,
-        newPassword: dto.newPassword,
-      });
-    } catch (error) {
-      console.log(error);
-    }
+    await this.changePasswordUseCase.execute({
+      userId: user.userId,
+      currentSessionId: user.sessionId,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+    });
   }
 
   @Delete(':id')

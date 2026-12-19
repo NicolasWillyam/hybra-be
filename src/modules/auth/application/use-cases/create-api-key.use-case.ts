@@ -32,7 +32,7 @@ export interface CreateApiKeyInput {
 export interface CreateApiKeyOutput {
   id: string;
   name: string;
-  key: string;
+  key?: string;
   keyPrefix: string;
   scopes: string[];
   expiresAt: Date | null;
