@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { APP_ROUTES } from "@/shared/constants/routes";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   FilterScope,
@@ -131,18 +131,16 @@ export function ProjectsNavBar({
             Refresh
           </Button>
 
-          <Button
-            asChild
-            className="h-9 rounded-[3px] bg-[#0052CC] px-4 text-[13px] font-semibold text-white shadow-2xs hover:bg-[#0747A6]"
+          <Link
+            href={APP_ROUTES.ONBOARDING}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "h-9 rounded-[3px] bg-[#0052CC] px-4 text-[13px] font-semibold text-white shadow-2xs hover:bg-[#0747A6]",
+            )}
           >
-            <Link
-              href={APP_ROUTES.ONBOARDING}
-              className="flex items-center gap-1.5"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Create project</span>
-            </Link>
-          </Button>
+            <Plus className="h-4 w-4" />
+            <span>Create project</span>
+          </Link>
 
           <div className="mx-0.5 hidden h-5 w-px bg-slate-200 sm:block" />
 

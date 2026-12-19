@@ -27,6 +27,7 @@ import { CreateTaskInput } from "@/domain/repositories/task.repository";
 import { TaskPriority } from "@/domain/value-objects/task-priority.vo";
 import { TaskStatus } from "@/domain/value-objects/task-status.vo";
 import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
 import { Modal } from "@/presentation/components/ui/Modal";
 import { Select } from "@/presentation/components/ui/Select";
 import { AssigneePicker } from "@/presentation/components/task/AssigneePicker";
@@ -393,7 +394,7 @@ export function ProjectBoardHomeView({
               </p>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 onClick={() => openCreateModal(TaskStatus.TODO)}
                 className="mt-4 h-8 px-3.5 text-xs font-semibold"
               >

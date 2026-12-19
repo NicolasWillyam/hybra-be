@@ -5,7 +5,7 @@
 
 ## 1. Summary
 
-Backend QA passed after reconciling a session-token repository interface mismatch and removing password-reset debug logs that exposed user data and a reset token. The backend build, lint command, unit tests, and Nest application initialization E2E test pass. Frontend lint and TypeScript checks remain blocked by existing UI errors.
+Backend QA passed after reconciling a session-token repository interface mismatch and removing password-reset debug logs that exposed user data and a reset token. The backend build, lint command, unit tests, and Nest application initialization E2E test pass. Initial frontend lint and TypeScript failures were resolved in the Frontend Quality Follow-up below.
 
 ## 2. Architecture
 
@@ -70,9 +70,8 @@ The Phase 5 API E2E and database verifier also passed; see the E2E report for de
 
 1. Verify actual Resend delivery with a controlled test recipient; do not use real user addresses for this smoke test.
 2. Run browser verification for the profile settings flow, including auth-context refresh after save.
-3. Resolve the frontend Button filename casing collision and UI type/lint errors, including the missing `Input` import.
-4. Run the frontend build and browser E2E in an isolated browser environment after resolving the existing Next.js dev lock.
-5. Continue the incomplete Issue editor, collaboration, and Sprint UI workflows.
+3. Run browser verification for profile/auth refresh and project/board workflows when a browser automation runtime is available.
+4. Continue the incomplete Issue editor, collaboration, and Sprint UI workflows.
 
 ## Password Recovery Follow-up — 2026-12-20
 
@@ -97,3 +96,9 @@ Checks for this follow-up: backend build passed; backend lint exited successfull
 Created root product overview, use-case, user-flow, domain-model, and API-contract documents. Updated the root README document index, repository and integration audits, requirements traceability, and backend profile documentation to match current controller/use-case source. Product-facing README/audit headings now use HYBRA identity; technical filenames and test database identifiers are retained for compatibility. See the linked root references in the [README documentation index](../README.md#15-documentation).
 
 The final documentation records verified backend behavior separately from frontend behavior that still lacks browser execution. The profile backend persistence journey passed against the isolated E2E database; the profile UI/auth-context flow still needs browser verification.
+
+## Frontend Quality Follow-up — 2026-12-20
+
+Resolved the repository-wide TypeScript blockers: unified BoardView and TaskCreateModal on the lowercase legacy Button import and ProjectBoardHomeView on the lowercase Input import; replaced unsupported Base UI `asChild` props with compatibility mapping to Base UI's documented `render` prop for DropdownMenu and Popover triggers/items; rendered navigation CTAs as links instead of treating links as buttons; removed the unsupported DayPicker `initialFocus` prop; imported the missing Input; and changed the TaskCreateModal cancel action to a supported button variant. Also corrected the mutable donut-chart accumulator, activity ordering, and state-setting effects flagged by current React lint rules. Board column loading now reports failures instead of leaving an unhandled rejection.
+
+Validation: `npx tsc --noEmit --pretty false` passed; `npm run lint` exited 0 with six warnings (two raw image warnings and four unused symbols); `npm run build` passed and generated all 20 application routes. The build completed after confirming no process was listening on port 3000. Chrome and Edge are installed, but this repository has no browser automation package. Execution policy rejected both attempted headless Chrome launch methods with `blocked by policy`; no browser interaction result is claimed. Interactive browser verification remains outstanding.

@@ -37,7 +37,7 @@ The dashboard home and Your work screen previously rendered fixed project and is
 - Several legacy frontend repositories still target generic `/tasks` routes and allow local-storage fallback. They are outside the Your work screen change and require a separate integration pass against the actual Issue contract.
 - The Project Board route now uses Board, status, column, and Issue APIs for loading and the supported creation/transition flows. Editing, assignment, collaboration, sprint planning, multiple-board selection, and drag ordering still need integration. The generic Task repository remains stale and must not be used for new Issue flows.
 - The live Swagger service was unavailable at the configured port during this inspection.
-- The frontend currently has pre-existing TypeScript and ESLint errors; see validation evidence in `HYBRA_REQUIREMENTS_TRACEABILITY.md` and the implementation report.
+- The previously reported frontend TypeScript and ESLint errors were resolved in the Frontend Quality Follow-up in `HYBRA_IMPLEMENTATION_REPORT.md`. Current type-check and lint commands pass; lint reports six remaining warnings.
 
 ## Phase 7 documentation update (2026-12-20)
 

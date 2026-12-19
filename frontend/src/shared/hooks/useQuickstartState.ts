@@ -10,20 +10,26 @@ export function useQuickstartState(projectId: string) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(
-        storageKey,
-      ) as QuickstartMode | null;
-      if (saved === "open" || saved === "minimized" || saved === "hidden") {
-        setMode(saved);
-      } else {
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        const saved = window.localStorage.getItem(storageKey) as QuickstartMode | null;
+        setMode(
+          saved === "open" || saved === "minimized" || saved === "hidden"
+            ? saved
+            : "open",
+        );
+      } catch {
         setMode("open");
+      } finally {
+        setHydrated(true);
       }
-    } catch {
-      setMode("open");
-    } finally {
-      setHydrated(true);
-    }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [storageKey]);
 
   const updateMode = useCallback(

@@ -313,7 +313,6 @@ function DateTimePickerField({
             onSelect={(nextDate) => {
               onDateChange(nextDate ?? new Date());
             }}
-            initialFocus
           />
 
           <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-[#FAFBFC] px-3 py-2">
@@ -394,7 +393,11 @@ export function CreateIssueModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
       setSelectedProjectId(projectId);
       setStatus(mapWorkStatusToModal(defaultStatus));
       setSummary("");
@@ -404,7 +407,11 @@ export function CreateIssueModal({
       setDueDate(new Date(2025, 9, 25));
       setDueTime("17:00");
       setErrorMsg(null);
-    }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [open, projectId, defaultStatus]);
 
   const activeProject = useMemo(

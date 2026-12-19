@@ -4,7 +4,7 @@ import { useState } from "react";
 import { TaskStatus } from "@/domain/value-objects/task-status.vo";
 import { useBoardTasks } from "@/presentation/hooks/useBoardTasks";
 import { ProgressBar } from "../task/ProgressBar";
-import { Button } from "../ui/Button";
+import { Button } from "../ui/button";
 import { Select } from "../ui/Select";
 import { BoardColumn } from "./BoardColumn";
 import { TaskCreateModal } from "./TaskCreateModal";

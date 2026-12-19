@@ -6,7 +6,7 @@ import { AssigneeSummary } from "@/domain/entities/user.entity";
 import { CreateTaskInput } from "@/domain/repositories/task.repository";
 import { TaskPriority } from "@/domain/value-objects/task-priority.vo";
 import { AssigneePicker } from "../task/AssigneePicker";
-import { Button } from "../ui/Button";
+import { Button } from "../ui/button";
 import { Modal } from "../ui/Modal";
 import { Select } from "../ui/Select";
 
@@ -91,7 +91,7 @@ export function TaskCreateModal({ open, assignees, onClose, onSubmit }: TaskCrea
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
+          <Button type="button" variant="outline" onClick={onClose}>
             Hủy
           </Button>
           <Button type="submit" disabled={submitting}>

@@ -55,21 +55,29 @@ export function BoardColumnsSettingsTab({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setStatusMessage(null);
-
-    onLoadColumns()
-      .then((loaded) => {
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      setLoading(true);
+      setStatusMessage(null);
+      try {
+        const loaded = await onLoadColumns();
         if (!active) return;
         setColumns(
           loaded.length > 0
             ? [...loaded].sort((a, b) => a.order - b.order)
             : DEFAULT_BOARD_COLUMNS_CONFIG,
         );
-      })
-      .finally(() => {
+      } catch {
+        if (active) {
+          setStatusMessage({
+            type: "error",
+            text: "Unable to load board columns. Try again.",
+          });
+        }
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    });
 
     return () => {
       active = false;

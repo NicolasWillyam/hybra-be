@@ -54,7 +54,7 @@ export function RouteTransitionProvider({
 
   // Tắt spinner khi route hoặc query thay đổi xong
   useEffect(() => {
-    stopTransitionSpinner();
+    void Promise.resolve().then(() => stopTransitionSpinner());
   }, [pathname, searchParams, stopTransitionSpinner]);
 
   // Bắt click vào link nội bộ để bật spinner sớm

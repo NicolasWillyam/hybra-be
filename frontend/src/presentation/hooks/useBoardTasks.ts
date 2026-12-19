@@ -33,7 +33,7 @@ export function useBoardTasks(projectId: string) {
   }, [projectId]);
 
   useEffect(() => {
-    loadBoard();
+    void Promise.resolve().then(() => loadBoard());
   }, [loadBoard]);
 
   const filteredTasks = useMemo(

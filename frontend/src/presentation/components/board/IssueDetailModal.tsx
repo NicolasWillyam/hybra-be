@@ -165,11 +165,19 @@ export function IssueDetailModal({
   const [liked, setLiked] = useState(false);
 
   useEffect(() => {
-    setDraft(issue);
-    setEditingTitle(false);
-    setEditingDesc(false);
-    setAddingChild(false);
-    setNewChildTitle("");
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      setDraft(issue);
+      setEditingTitle(false);
+      setEditingDesc(false);
+      setAddingChild(false);
+      setNewChildTitle("");
+    });
+
+    return () => {
+      active = false;
+    };
   }, [issue]);
 
   if (!draft) return null;
@@ -305,19 +313,17 @@ export function IssueDetailModal({
       ? Math.round((doneChildrenCount / draft.childIssues.length) * 100)
       : 0;
 
-  const filteredActivities = draft.activities
-    .filter((act) => {
+  const matchingActivities = draft.activities.filter((act) => {
       if (activityTab === "All") return true;
       if (activityTab === "Comments") return act.type === "comment";
       if (activityTab === "History") return act.type === "history";
       if (activityTab === "Work log") return act.type === "worklog";
       if (activityTab === "Approvals") return act.type === "approval";
       return true;
-    })
-    .sort((a, b) => {
-      if (newestFirst) return 0;
-      return -1;
     });
+  const filteredActivities = newestFirst
+    ? matchingActivities
+    : [...matchingActivities].reverse();
 
   const activityTabs: ActivityFilterTab[] = [
     "All",

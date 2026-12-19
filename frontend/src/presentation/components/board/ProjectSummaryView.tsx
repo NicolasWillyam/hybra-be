@@ -18,7 +18,7 @@ import {
   UserPlus,
   Globe,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   IssueDetailData,
@@ -193,20 +193,30 @@ export function ProjectSummaryView({
   const donutSegments = useMemo(() => {
     const radius = 58;
     const circumference = 2 * Math.PI * radius;
-    let accumulatedPercent = 0;
-
-    return statusBreakdown.map((item) => {
-      const dashLength =
-        totalCount > 0 ? (item.count / totalCount) * circumference : 0;
-      const dashOffset = -(accumulatedPercent / 100) * circumference;
-      accumulatedPercent += item.percent;
-
-      return {
-        ...item,
-        dashArray: `${dashLength} ${circumference}`,
-        dashOffset,
-      };
-    });
+    return statusBreakdown.reduce<{
+      segments: Array<
+        (typeof statusBreakdown)[number] & {
+          dashArray: string;
+          dashOffset: number;
+        }
+      >;
+      accumulatedPercent: number;
+    }>(
+      (result, item) => {
+        const dashLength =
+          totalCount > 0 ? (item.count / totalCount) * circumference : 0;
+        const dashOffset =
+          -(result.accumulatedPercent / 100) * circumference;
+        return {
+          accumulatedPercent: result.accumulatedPercent + item.percent,
+          segments: [
+            ...result.segments,
+            { ...item, dashArray: `${dashLength} ${circumference}`, dashOffset },
+          ],
+        };
+      },
+      { segments: [], accumulatedPercent: 0 },
+    ).segments;
   }, [statusBreakdown, totalCount]);
 
   const priorityBreakdown = useMemo(() => {
@@ -822,22 +832,24 @@ export function ProjectSummaryView({
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-              <Button
-                asChild
-                size="sm"
-                className="h-8 rounded-[3px] bg-[#0052CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0747A6]"
+              <Link
+                href="/onboarding"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "h-8 rounded-[3px] bg-[#0052CC] px-3.5 text-xs font-semibold text-white hover:bg-[#0747A6]",
+                )}
               >
-                <Link href="/onboarding">Create a project</Link>
-              </Button>
-              <Button
-                asChild
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="h-8 rounded-[3px] bg-[#F1F2F4] px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-200/80"
+                Create a project
+              </Link>
+              <Link
+                href="/projects"
+                className={cn(
+                  buttonVariants({ variant: "secondary", size: "sm" }),
+                  "h-8 rounded-[3px] bg-[#F1F2F4] px-3.5 text-xs font-medium text-slate-700 hover:bg-slate-200/80",
+                )}
               >
-                <Link href="/projects">View all projects</Link>
-              </Button>
+                View all projects
+              </Link>
             </div>
           </div>
         </div>
