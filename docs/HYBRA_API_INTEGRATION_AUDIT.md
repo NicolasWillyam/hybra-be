@@ -1,7 +1,7 @@
 # HYBRA API Integration Audit
 
 **Inspection date:** 2026-12-19  
-**Contract sources:** Backend controllers, DTOs, use cases, entities, repositories, and the existing audits in `backend/docs/` and `frontend/docs/`. The configured Swagger endpoint at `http://localhost:3001/docs-json` timed out, so the live OpenAPI contract could not be rechecked in this turn.
+**Contract sources:** Backend controllers, DTOs, use cases, entities, repositories, and the existing audits in `backend/docs/` and `frontend/docs/`. No API server was listening on ports 3001, 3101, or 3106 during this phase. `backend/src/main.ts` configures Swagger at `/docs`; the current API contracts were checked against backend source.
 
 ## Authenticated access and ownership
 
@@ -16,8 +16,13 @@ Existing backend security documentation states that Project access requires both
 | List projects | `GET /api/v1/projects?offset=&limit=&search=` | Authenticated; project repository returns paginated items and total; user-scoped membership listing | Existing Projects directory and updated Your work project cards |
 | Current user | `GET /api/v1/users/me` | Authenticated user DTO with `id` | Existing auth repository; Your work uses authenticated user ID |
 | List project issues | `GET /api/v1/projects/:projectId/issues?offset=&limit=&assigneeId=&sort=&direction=` | `ListIssuesDto` transforms integer pagination, supports assignee and sort filters; response is `{ items, total }`; issue entity exposes `issueKey`, `summary`, `statusCategory`, and `assigneeId` | Updated Your work assigned-issue tab |
-| List project boards | `GET /api/v1/projects/:projectId/boards` | Authenticated; Project membership is checked | Project navigation and board integration work remains incomplete |
-| List board columns | `GET /api/v1/boards/:boardId/columns` | Authenticated; board membership is checked; response DTO exists | No complete integration in current board route |
+| Get Project | `GET /api/v1/projects/:projectId` | Authenticated; backend checks Project and Workspace membership; response includes `workspaceId` | Project route gate verifies active Workspace membership and selects that Workspace context |
+| List Project statuses | `GET /api/v1/projects/:projectId/issue-statuses` | Authenticated; checks Project membership; ensures defaults and returns persisted status IDs, categories, order, and initial/final flags | Board columns are mapped by status ID |
+| List project boards | `GET /api/v1/projects/:projectId/boards` | Authenticated; Project membership is checked | Board route selects the default Board or first Board |
+| Create project board | `POST /api/v1/projects/:projectId/boards` | Requires Board create permission and Project admin authorization; DTO uses `name`, `type`, optional description/isDefault | Explicit Create Kanban Board action when no Board exists |
+| List/create board columns | `GET /api/v1/boards/:boardId/columns`, `POST /api/v1/boards/:boardId/columns` | Authenticated; membership for reads and Project admin for changes; each column maps a Project status ID | Board route loads columns and supports explicit setup/mapping |
+| Create Issues | `POST /api/v1/projects/:projectId/issues` | Authenticated; Project authorization; DTO accepts `summary`, optional description and status ID | Board dialog creates persisted Issues |
+| Transition Issues | `POST /api/v1/issues/:issueId/transition` | Authenticated; Issue is resolved through Project and Workspace; DTO requires status ID | Board status selector persists transitions |
 
 ## Wider backend capabilities from source and existing audit
 
@@ -29,9 +34,12 @@ Backend controllers include Workspace and Project CRUD/member operations; Board 
 - The Project repository calls the real `/projects` list and detail routes.
 - Your work now uses `GET /projects` and paginated `GET /projects/:projectId/issues` calls through the shared client; no success is fabricated if a request fails.
 - The Your work API limits each request to 100 items and follows `total`/offset for projects and assigned issues.
-- The project board route still uses an in-memory repository and static statuses. The generic `HttpTaskRepository` calls `/tasks` routes absent from the verified Issue controller and has a local-storage sample fallback. These are integration blockers for board persistence and must be replaced before the Issue lifecycle is considered integrated.
+- The Project Board route now uses the shared client for Board, column, status, and Issue reads; explicit Board/column creation; Issue creation; and Issue transitions. The Board creation and column setup operations are sequential backend mutations rather than a transaction, so partial setup is reported and refreshable.
+- The Project route gate only renders its children after `GET /projects/:projectId` returns a workspace ID that matches an active Workspace from the authenticated membership list. Legacy Projects without a reviewed Workspace mapping remain blocked.
+- The generic `HttpTaskRepository` still calls `/tasks` routes absent from the verified Issue controller and has a local-storage sample fallback; it remains a blocker for old Task-based screens, but the Project Board route no longer uses it.
+- The Board surface does not yet integrate Issue editing, assignment, priorities, comments, labels, worklogs, sprint planning, drag reordering, or board selection among multiple Boards.
 - Activity history, recently viewed, and starred/saved-item endpoints were not found in inspected backend controllers; the Your work page now labels these capabilities unavailable instead of showing fabricated records.
 
 ## Verification limits
 
-This audit establishes source contracts, not live API availability or database persistence. The local Swagger endpoint timed out, and backend services/database were not exercised during this turn. Existing backend test reports are prior evidence and are not represented as a fresh run.
+This audit establishes source contracts, not live API availability or database persistence. No local API server was listening, so Swagger, database persistence, browser interaction, and cross-workspace E2E checks were not run in this phase. Existing backend test reports are prior evidence and are not represented as a fresh run.

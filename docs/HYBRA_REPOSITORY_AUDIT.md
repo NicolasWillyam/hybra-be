@@ -35,6 +35,6 @@ The dashboard home and Your work screen previously rendered fixed project and is
 
 - Root product requirements and traceability were missing; this audit, API integration audit, and initial traceability matrix are now recorded in `docs/`.
 - Several legacy frontend repositories still target generic `/tasks` routes and allow local-storage fallback. They are outside the Your work screen change and require a separate integration pass against the actual Issue contract.
-- The project board route still instantiates an in-memory board repository; issue persistence and board-column integration need a separate implementation.
+- The Project Board route now uses Board, status, column, and Issue APIs for loading and the supported creation/transition flows. Editing, assignment, collaboration, sprint planning, multiple-board selection, and drag ordering still need integration. The generic Task repository remains stale and must not be used for new Issue flows.
 - The live Swagger service was unavailable at the configured port during this inspection.
 - The frontend currently has pre-existing TypeScript and ESLint errors; see validation evidence in `HYBRA_REQUIREMENTS_TRACEABILITY.md` and the implementation report.
