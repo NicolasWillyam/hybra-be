@@ -53,6 +53,7 @@ export class ProjectResponse {
   static fromDomain(project: Project) {
     return {
       id: project.getId(),
+      workspaceId: project.getWorkspaceId(),
       key: project.getKey(),
       name: project.getName(),
       description: project.getDescription(),

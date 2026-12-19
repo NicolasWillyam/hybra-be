@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
 import type { AuthenticatedUser } from '../../../auth/application/types/authenticated-user';
@@ -10,6 +10,7 @@ import { BoardUseCase } from '../../application/use-cases/board.use-case';
 import { BoardColumnUseCase } from '../../application/use-cases/board-column.use-case';
 import { BoardFilterUseCase } from '../../application/use-cases/board-filter.use-case';
 import { CreateBoardDto, UpdateBoardDto, CreateBoardColumnDto, UpdateBoardColumnDto, ReorderBoardColumnsDto, CreateBoardFilterDto, UpdateBoardFilterDto } from '../dto/board.dto';
+import { BoardColumnResponseDto } from '../dto/board-column-response.dto';
 
 @ApiTags('Boards')
 @ApiBearerAuth()
@@ -48,6 +49,12 @@ export class BoardController {
   @RequirePermission(PermissionCode.BOARDS_UPDATE)
   createColumn(@Param('boardId', ParseUUIDPipe) boardId: string, @CurrentUser() user: AuthenticatedUser, @Body() dto: CreateBoardColumnDto) {
     return this.columns.create({ boardId, userId: user.userId, name: dto.name, statusId: dto.statusId, position: dto.position });
+  }
+  @Get('boards/:boardId/columns')
+  @RequirePermission(PermissionCode.BOARDS_READ)
+  @ApiOkResponse({ type: BoardColumnResponseDto, isArray: true })
+  listColumns(@Param('boardId', ParseUUIDPipe) boardId: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.columns.list(boardId, user.userId);
   }
   @Patch('boards/:boardId/columns/reorder')
   @RequirePermission(PermissionCode.BOARDS_UPDATE)

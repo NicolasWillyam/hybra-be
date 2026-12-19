@@ -90,8 +90,6 @@ export class AuthController {
       userAgent: request.headers['user-agent'],
     });
 
-    console.log(result);
-
     return new AuthTokenResponseDto(result);
   }
 
@@ -181,9 +179,7 @@ export class AuthController {
   @Post('register/request-otp')
   @HttpCode(HttpStatus.OK)
   async requestRegistrationOtpHandler(@Body() dto: RequestRegistrationOtpDto) {
-    const otp = await this.requestRegistrationOtp.execute(dto);
-
-    console.log(otp);
+    await this.requestRegistrationOtp.execute(dto);
 
     return {
       message: 'If this email is eligible, a verification code will be sent.',

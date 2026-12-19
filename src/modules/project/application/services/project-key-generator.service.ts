@@ -12,7 +12,7 @@ export class ProjectKeyGeneratorService {
     private readonly projectRepository: ProjectRepository,
   ) {}
 
-  async generate(projectName: string): Promise<string> {
+  async generate(projectName: string, workspaceId: string): Promise<string> {
     const baseKey = this.toBaseKey(projectName);
 
     let suffix = 0;
@@ -21,7 +21,7 @@ export class ProjectKeyGeneratorService {
       const suffixText = suffix === 0 ? '' : String(suffix);
       const key = `${baseKey.slice(0, 20 - suffixText.length)}${suffixText}`;
 
-      if (!(await this.projectRepository.existsByKey(key))) {
+      if (!(await this.projectRepository.existsByWorkspaceAndKey(workspaceId, key))) {
         return key;
       }
 

@@ -1,0 +1,1239 @@
+# AI AGENT RULE — REALISTIC JIRA E2E EXECUTION, DATABASE SEEDING & DOCUMENTATION
+
+## 1. Mission
+
+The Backend is currently running, but the database does not contain realistic business data.
+
+Your mission is to transform the existing Backend into a verified, usable Jira-like system by executing real end-to-end workflows through its HTTP APIs and persisting a realistic, interconnected dataset in PostgreSQL.
+
+This is an execution task, not a documentation-only, audit-only, or test-script-only task.
+
+You MUST:
+
+1. Inspect the existing Backend architecture, API contracts, database schema, migrations, and authorization implementation.
+2. Identify the currently implemented and usable business capabilities.
+3. Fix Backend defects that prevent valid Jira workflows from functioning.
+4. Create realistic mock users and business data through actual HTTP API calls.
+5. Connect all created entities using actual IDs returned by API responses.
+6. Execute complete Jira-like business workflows.
+7. Verify that all created records are persisted correctly in PostgreSQL.
+8. Verify authentication, authorization, Workspace isolation, and data integrity.
+9. Preserve the generated dataset in the database for Frontend development and manual testing.
+10. Create comprehensive documentation covering:
+   - Business use cases.
+   - User flows.
+   - Entity relationships.
+   - API execution scenarios.
+   - Test results.
+   - Known limitations and unresolved issues.
+
+**Definition of success: The database contains a realistic, interconnected Jira-like dataset created through real Backend APIs, and the source code contains reproducible execution scripts and complete technical/business documentation.**
+
+---
+
+# 2. Non-Negotiable Execution Rules
+
+## 2.1. Execute Real HTTP API Requests
+
+All business data MUST be created through the actual Backend HTTP APIs.
+
+Examples:
+
+- Register users through Authentication APIs.
+- Create Workspaces through Workspace APIs.
+- Create Projects through Project APIs.
+- Create Boards through Board APIs.
+- Create Issues through Issue APIs.
+- Create Sprints through Sprint APIs.
+- Create Comments through Comment APIs.
+- Create Worklogs through Worklog APIs.
+
+Do NOT directly insert business records using SQL, TypeORM repositories, ORM entities, or internal service methods as a substitute for API execution.
+
+SQL is allowed for:
+
+- Inspecting database structure.
+- Verifying persisted records.
+- Checking foreign keys.
+- Checking entity relationships.
+- Detecting orphan records.
+- Verifying tenant isolation.
+- Comparing API responses with persisted data.
+
+The seed execution must exercise the same API and authorization layers used by the Frontend.
+
+## 2.2. Use Actual API Responses
+
+Never invent entity IDs.
+
+Every dependent resource must use IDs returned by the preceding successful API request.
+
+Example:
+
+```text
+Register User
+    |
+    v
+User ID
+    |
+    v
+Create Workspace
+    |
+    v
+Workspace ID
+    |
+    v
+Create Project
+    |
+    v
+Project ID
+    |
+    +------> Create Board
+    |             |
+    |             v
+    |          Board ID
+    |             |
+    |             v
+    |          Create Sprint
+    |
+    +------> Create Issues
+                  |
+                  v
+              Issue IDs
+                  |
+                  +----> Comments
+                  +----> Labels
+                  +----> Worklogs
+                  +----> Issue Links
+                  +----> Sprint Assignments
+```
+
+Persist the generated ID mapping in a machine-readable manifest so that subsequent verification and debugging can reference actual resources.
+
+## 2.3. Preserve Existing Database Data
+
+Before writing anything:
+
+1. Inspect the database connection configuration.
+2. Determine the active environment.
+3. Identify the actual database name and type.
+4. Check whether the database is local development/test or another environment.
+5. Inspect existing records.
+6. Determine whether the current database is safe for test-data creation.
+
+Never:
+
+- Drop the database.
+- Truncate existing tables.
+- Delete existing users.
+- Reset the entire database.
+- Run destructive migrations.
+- Modify production or staging data.
+- Overwrite unrelated records.
+
+If the environment cannot be safely identified, stop write operations and document the blocker.
+
+All generated test data must be clearly identifiable using the prefix:
+
+`E2E_JIRA_2026`
+
+Use synthetic email addresses such as:
+
+`alice.e2e.jira@example.com`
+
+Never use real personal information.
+
+## 2.4. Preserve the Seeded Dataset
+
+After successful execution, keep the created data in PostgreSQL.
+
+Do not automatically roll back or delete the entire dataset after testing.
+
+The purpose is to allow the Frontend to immediately use the seeded database for real integration and UI testing.
+
+Provide a separate cleanup script if necessary, but never execute it automatically.
+
+---
+
+# 3. Phase A — Backend Discovery and API Contract Verification
+
+## 3.1. Inspect the Existing Project
+
+Read:
+
+- Root `AGENTS.md`.
+- All relevant nested agent instructions.
+- Backend architecture documentation.
+- Environment configuration.
+- Database configuration.
+- Existing migrations.
+- Authentication implementation.
+- Authorization implementation.
+- Controllers.
+- DTOs.
+- Use Cases.
+- Domain entities.
+- Repositories.
+- ORM entities.
+- Mappers.
+- Existing integration and unit tests.
+
+Respect the existing architecture and coding conventions.
+
+Do not introduce a second architecture or duplicate infrastructure unnecessarily.
+
+## 3.2. Inspect Swagger
+
+Swagger is available at:
+
+`http://localhost:3001/docs`
+
+Inspect the OpenAPI specification and all relevant API endpoints.
+
+Verify:
+
+- HTTP methods.
+- Routes.
+- Request DTOs.
+- Required fields.
+- Validation constraints.
+- Response schemas.
+- Authentication requirements.
+- Permission requirements.
+- Error responses.
+- Pagination.
+- Filtering.
+- Sorting.
+- Parent-child relationships.
+
+Do not guess API contracts.
+
+Do not invent missing endpoints.
+
+If an API is missing but required by the intended Jira workflow, determine whether it should be implemented as part of this task.
+
+## 3.3. Build an API Capability Inventory
+
+Create an inventory of implemented features.
+
+Suggested modules:
+
+| Module | Capabilities |
+|---|---|
+| Authentication | Registration, login, refresh, logout, profile |
+| Users | User management, profiles, roles |
+| Workspace | CRUD, membership, ownership, archive |
+| Project | CRUD, members, archive, restore |
+| Board | CRUD, columns, filters |
+| Issue | CRUD, transitions, filtering, pagination |
+| Issue Configuration | Types, statuses, priorities |
+| Collaboration | Comments, labels, issue links |
+| Sprint | CRUD, issue assignment, reorder, start, complete |
+| Worklog | Create, update, delete, list |
+| Authorization | Workspace and Project access control |
+
+For each capability, assign one of:
+
+- IMPLEMENTED — verified in source and API.
+- PARTIALLY IMPLEMENTED.
+- NOT IMPLEMENTED.
+- BLOCKED.
+- NOT TESTED.
+
+Do not assume that a registered route is fully functional.
+
+---
+
+# 4. Phase B — Validate and Fix Core Domain Relationships
+
+The expected business hierarchy is:
+
+```text
+User
+  |
+  +---- Workspace Membership
+  |          |
+  |          v
+  |       Workspace
+  |          |
+  |          v
+  |        Project
+  |          |
+  |          +---- Board
+  |          |       |
+  |          |       +---- Columns
+  |          |       +---- Filters
+  |          |       +---- Sprints
+  |          |
+  |          +---- Issues
+  |          |       |
+  |          |       +---- Comments
+  |          |       +---- Worklogs
+  |          |       +---- Labels
+  |          |       +---- Issue Links
+  |          |
+  |          +---- Issue Types
+  |          +---- Issue Statuses
+  |          +---- Issue Priorities
+  |
+  +---- Project Membership
+```
+
+Verify this against the actual domain model and database schema.
+
+Do not create relationships that contradict the existing business design.
+
+## 4.1. Workspace Rules
+
+Expected rules:
+
+- Each Workspace has exactly one owner.
+- The owner is also a Workspace member with the OWNER role.
+- Workspace roles are OWNER, ADMIN, and MEMBER.
+- A user can belong to multiple Workspaces.
+- A user can own at most one Personal Workspace if that is the established domain rule.
+- Workspace membership must be unique per `(workspace_id, user_id)`.
+- Workspace status must be respected.
+- Workspace authorization must be enforced on the Backend.
+
+## 4.2. Project Rules
+
+Verify and implement if missing:
+
+- Every Project belongs to exactly one Workspace.
+- `projects.workspace_id` must be persisted.
+- Project access must respect Workspace membership and Project permissions.
+- Project keys must be unique within their Workspace.
+- The same key may be used in different Workspaces if the domain permits it.
+- Project queries must be scoped to the correct Workspace.
+- Users must not access Projects in unauthorized Workspaces.
+
+If the Project–Workspace relationship is missing, implement a safe migration and backfill strategy before creating dependent test data.
+
+## 4.3. Child Resource Isolation
+
+Verify the ownership chain:
+
+- Issue → Project → Workspace.
+- Board → Project → Workspace.
+- Sprint → Board → Project → Workspace.
+- Comment → Issue → Project → Workspace.
+- Worklog → Issue → Project → Workspace.
+- Label → Project → Workspace.
+- Issue Type → Project → Workspace.
+- Issue Status → Project → Workspace.
+- Issue Priority → Project → Workspace.
+- Issue Link → Source Issue and Target Issue.
+
+All resource access must validate the relevant parent ownership and authorization.
+
+Do not rely exclusively on frontend restrictions.
+
+Do not weaken existing Global RBAC to make test requests succeed.
+
+---
+
+# 5. Phase C — Build a Realistic Jira Organization
+
+Create a synthetic organization that resembles an actual software development company.
+
+Use actual API requests for every creation operation.
+
+## 5.1. Users
+
+Create at least five users.
+
+| User | Business Role | Responsibility |
+|---|---|---|
+| Alice | Workspace Owner | Organization and project ownership |
+| Bob | Workspace Admin | Workspace administration and technical review |
+| Charlie | Developer | Backend development |
+| David | QA Engineer | Testing and defect management |
+| Emma | Product Manager | Requirements and product planning |
+
+Each user should have realistic:
+
+- Username.
+- Email.
+- Display name.
+- Profile information.
+- Global role where applicable.
+- Account status.
+
+Use the existing registration and verification workflow.
+
+If local email verification or OTP delivery requires a development-specific mechanism, use only the supported local mechanism.
+
+Do not bypass authentication by inserting users directly into the database.
+
+Create additional users if required to verify isolation or permission scenarios.
+
+## 5.2. Workspaces
+
+Create at least two Workspaces.
+
+### Workspace A
+
+Name: `E2E_JIRA_ACME`
+
+Display name: `Acme Software Engineering`
+
+Owner: Alice.
+
+Members:
+
+- Alice — OWNER.
+- Bob — ADMIN.
+- Charlie — MEMBER.
+- David — MEMBER.
+- Emma — MEMBER.
+
+### Workspace B
+
+Name: `E2E_JIRA_BETA`
+
+Display name: `Beta Product Studio`.
+
+Owner: a separate test user.
+
+Purpose:
+
+- Verify multi-Workspace access.
+- Verify cross-Workspace isolation.
+- Verify Project key uniqueness scope.
+- Verify unauthorized resource access.
+
+Follow the actual Workspace ownership and membership rules.
+
+## 5.3. Projects
+
+Create at least three Projects.
+
+### Project 1 — Atlas Platform
+
+Workspace: Acme Software Engineering.
+
+Description: Enterprise SaaS project management platform.
+
+Lead: Emma.
+
+Members: Alice, Bob, Charlie, David, Emma.
+
+### Project 2 — Mobile Application
+
+Workspace: Acme Software Engineering.
+
+Description: Cross-platform mobile application development.
+
+Lead: Emma.
+
+### Project 3 — Beta Product
+
+Workspace: Beta Product Studio.
+
+Description: Independent product development project.
+
+Use realistic Project Types and Templates supported by the existing Backend.
+
+Verify Project keys, Workspace relationships, membership, and authorization.
+
+---
+
+# 6. Phase D — Seed Complete Jira Business Data
+
+## 6.1. Project Configuration
+
+For Atlas Platform, configure the following if supported:
+
+Issue Types:
+
+- Epic.
+- Story.
+- Task.
+- Bug.
+- Sub-task.
+
+Priorities:
+
+- Highest.
+- High.
+- Medium.
+- Low.
+- Lowest.
+
+Statuses:
+
+- To Do.
+- In Progress.
+- In Review.
+- QA.
+- Done.
+
+Use existing default configurations when custom CRUD is unavailable.
+
+Do not create duplicate default records unnecessarily.
+
+## 6.2. Boards
+
+Create:
+
+### Atlas Scrum Board
+
+- Project: Atlas Platform.
+- Type: SCRUM.
+- Columns: To Do, In Progress, In Review, QA, Done.
+- Configure column ordering.
+- Configure a relevant board filter.
+
+### Atlas Kanban Board
+
+- Project: Atlas Platform.
+- Type: KANBAN.
+- Columns: Backlog, Selected, In Progress, Review, Done.
+
+### Mobile Development Board
+
+- Project: Mobile Application.
+- Use an appropriate board type and workflow.
+
+Verify:
+
+- Board belongs to the correct Project.
+- Columns belong to the correct Board.
+- Column order persists.
+- Filters return the expected Issues.
+- Board access follows Workspace and Project authorization.
+
+## 6.3. Issues
+
+Create at least 20 realistic Issues in Atlas Platform.
+
+Include:
+
+- Epics.
+- Stories.
+- Tasks.
+- Bugs.
+- Assignees.
+- Reporters.
+- Priorities.
+- Statuses.
+- Summaries.
+- Detailed descriptions.
+- Due dates where supported.
+- Labels.
+- Sprint assignments where supported.
+
+Use realistic examples.
+
+### Epic 1 — Authentication & Identity
+
+- Implement user registration.
+- Implement login and refresh token.
+- Implement password recovery.
+- Add email verification.
+- Fix expired session handling.
+
+### Epic 2 — Workspace Management
+
+- Create Workspace API.
+- Implement Workspace membership management.
+- Implement Workspace authorization.
+- Add Workspace switching.
+- Fix cross-Workspace data leakage.
+
+### Epic 3 — Issue Management
+
+- Implement Issue creation.
+- Implement Issue detail page API.
+- Implement Issue transitions.
+- Implement Issue comments.
+- Add Issue filtering and pagination.
+
+### Epic 4 — Board & Sprint Management
+
+- Create Scrum Board.
+- Implement Board columns.
+- Implement drag-and-drop ordering.
+- Add Sprint management.
+- Implement Sprint completion.
+
+### Epic 5 — Quality & Security
+
+- Add authorization tests.
+- Fix IDOR vulnerabilities.
+- Add integration tests.
+- Verify tenant isolation.
+
+Distribute assignments across users.
+
+Use varied statuses and priorities.
+
+Create both completed and unfinished Issues.
+
+Include unassigned Issues.
+
+Ensure the dataset is internally consistent.
+
+If Epic hierarchy or parent-child Issue relationships are not supported, document the limitation and do not simulate unsupported relationships.
+
+## 6.4. Comments
+
+Create comments from multiple users.
+
+Examples:
+
+- Charlie reports implementation progress.
+- David reports QA findings.
+- Bob provides technical review.
+- Emma clarifies acceptance criteria.
+
+Verify author identity, timestamps, ownership, update, and deletion permissions.
+
+## 6.5. Labels
+
+Create labels:
+
+- backend.
+- frontend.
+- bug.
+- security.
+- performance.
+- urgent.
+- enhancement.
+- documentation.
+
+Attach labels to relevant Issues.
+
+Verify attach, detach, listing, and Project isolation.
+
+## 6.6. Issue Links
+
+If supported, create:
+
+- blocks.
+- is blocked by.
+- relates to.
+- duplicates.
+
+Verify that linked Issues exist and that the relationships are valid.
+
+## 6.7. Worklogs
+
+Create Worklogs from multiple users.
+
+Examples:
+
+- Charlie — 3 hours implementing authentication.
+- David — 1 hour QA regression testing.
+- Bob — 2 hours reviewing architecture.
+- Emma — 1 hour requirement analysis.
+
+Verify time spent, description, author, date, update, and deletion.
+
+---
+
+# 7. Phase E — Execute Agile Workflows
+
+Create at least two Sprints for the Atlas Scrum Board.
+
+## Sprint 1 — Authentication & Workspace Foundation
+
+Goal:
+
+Complete authentication and Workspace foundation.
+
+- Assign 5–7 Issues.
+- Set valid dates.
+- Start Sprint.
+- Transition Issues.
+- Complete some Issues.
+- Keep some Issues unfinished.
+- Complete Sprint.
+- Verify unfinished Issue handling.
+
+## Sprint 2 — Issue & Board Management
+
+Goal:
+
+Deliver core Jira Issue and Board functionality.
+
+- Assign 5–7 Issues.
+- Verify Issue assignment and removal.
+- Verify ordering.
+- Start Sprint.
+- Transition Issues.
+- Complete Sprint.
+- Verify final state.
+
+If Backlog functionality is supported, test:
+
+- List Backlog Issues.
+- Add Issue to Sprint.
+- Remove Issue from Sprint.
+- Reorder Backlog Issues.
+- Move Issue between Sprints.
+- Verify persistence after reload.
+
+Never mark unsupported functionality as Passed.
+
+---
+
+# 8. Phase F — Execute Complete API E2E Scenarios
+
+Implement and execute the following scenarios using real HTTP requests.
+
+## Scenario 1 — Authentication
+
+- Register.
+- Verify account if required.
+- Login.
+- Get current user.
+- Refresh token.
+- Logout.
+- Verify protected API access after logout.
+
+## Scenario 2 — Workspace Management
+
+- Create Workspace.
+- Verify automatic Owner membership.
+- List Workspaces.
+- Get Workspace details.
+- Update Workspace.
+- Manage members if supported.
+- Archive Workspace if safe and supported.
+
+## Scenario 3 — Project Management
+
+- Create Project.
+- List Projects.
+- Get Project details.
+- Update Project.
+- Manage Project members.
+- Archive Project.
+- Restore Project.
+
+## Scenario 4 — Board Management
+
+- Create Board.
+- List Boards.
+- Get Board details.
+- Create columns.
+- Reorder columns.
+- Update/Delete columns.
+- Create/Update/Delete filters if supported.
+
+## Scenario 5 — Issue Management
+
+- Create Issue.
+- Get Issue.
+- List Issues.
+- Update Issue.
+- Transition Issue.
+- Search and filter Issues.
+- Verify pagination.
+- Delete only dedicated disposable test Issues.
+
+## Scenario 6 — Collaboration
+
+- Create, update, and delete Comments.
+- Create Labels.
+- Attach and detach Labels.
+- Create and inspect Issue Links.
+- Create, update, and delete Worklogs.
+
+## Scenario 7 — Sprint
+
+- Create Sprint.
+- Add Issues.
+- Reorder Issues.
+- Start Sprint.
+- Complete Sprint.
+- Verify Sprint state and Issue assignments.
+
+## Scenario 8 — Authorization and Tenant Isolation
+
+Execute negative tests:
+
+1. User A accesses Workspace A — ALLOWED.
+2. User A accesses Project A — ALLOWED.
+3. User from Workspace B accesses Project A — DENIED.
+4. User from Workspace B accesses Issue A — DENIED.
+5. User from Workspace B accesses Board A — DENIED.
+6. User from Workspace B accesses Sprint A — DENIED.
+7. Unauthorized Project member attempts restricted mutation — DENIED.
+8. Unauthenticated user accesses protected endpoint — DENIED.
+9. Workspace MEMBER attempts OWNER-only operation — DENIED.
+10. User attempts to access another tenant's child resource using a guessed or known ID — DENIED.
+
+Verify HTTP status codes and response bodies.
+
+A hidden frontend button is not an authorization test.
+
+---
+
+# 9. Phase G — Database Verification
+
+After API execution, inspect PostgreSQL directly.
+
+Verify actual record counts for:
+
+- Users.
+- Workspaces.
+- Workspace Members.
+- Projects.
+- Project Members.
+- Boards.
+- Board Columns.
+- Board Filters.
+- Issues.
+- Comments.
+- Labels.
+- Issue Links.
+- Sprints.
+- Sprint Issues.
+- Worklogs.
+
+Validate:
+
+- Foreign keys.
+- Parent-child relationships.
+- Workspace ownership.
+- Project workspace_id.
+- Board project_id.
+- Issue project_id.
+- Sprint board_id.
+- Comment issue_id.
+- Worklog issue_id.
+- Assignee and Reporter references.
+- Workspace membership uniqueness.
+- Project key uniqueness scope.
+- No orphan records.
+- No cross-Workspace relationship violations.
+
+Compare API responses with actual persisted records.
+
+Create a read-only SQL verification script:
+
+`test/e2e/sql/verify-jira-seed.sql`
+
+Do not use this script to create business records.
+
+---
+
+# 10. Phase H — Create Reproducible Execution Infrastructure
+
+Follow the existing test structure where possible.
+
+Suggested structure:
+
+```text
+test/
+  e2e/
+    jira-api-client.ts
+    jira-test-config.ts
+    seed-jira-realistic-data.ts
+    jira-api-e2e.spec.ts
+    fixtures/
+      realistic-jira-data.ts
+    sql/
+      verify-jira-seed.sql
+
+docs/
+  JIRA_USE_CASES.md
+  JIRA_USER_FLOWS.md
+  JIRA_DOMAIN_MODEL.md
+  JIRA_E2E_TEST_REPORT.md
+  JIRA_DATABASE_SEED_REPORT.md
+```
+
+## 10.1. Seed Script
+
+The script must:
+
+- Use real HTTP APIs.
+- Use actual API response IDs.
+- Support safe repeated execution.
+- Avoid duplicate records.
+- Identify existing generated data by prefix.
+- Persist ID mappings.
+- Print progress and errors.
+- Print important generated IDs.
+- Preserve the seeded dataset.
+- Support `--dry-run` where practical.
+- Support `--verify-only`.
+- Never delete unrelated records.
+
+Do not use repository methods or direct SQL inserts to bypass HTTP API execution.
+
+## 10.2. Test Script
+
+Use the existing testing framework.
+
+Tests must distinguish:
+
+- Positive scenarios.
+- Negative scenarios.
+- Authorization scenarios.
+- Persistence scenarios.
+- Validation scenarios.
+- Regression scenarios.
+
+Do not report a test as Passed unless the HTTP request was actually executed and its result verified.
+
+---
+
+# 11. Required Business Documentation
+
+Create documentation that explains how the Jira Clone works from a business and user perspective.
+
+## 11.1. `docs/JIRA_USE_CASES.md`
+
+Document the supported use cases.
+
+At minimum:
+
+### UC-01 — User Registration and Authentication
+### UC-02 — User Profile Management
+### UC-03 — Create and Manage Workspace
+### UC-04 — Manage Workspace Members
+### UC-05 — Create and Manage Project
+### UC-06 — Manage Project Members
+### UC-07 — Configure Project Issue Types and Workflows
+### UC-08 — Create and Manage Board
+### UC-09 — Manage Board Columns and Filters
+### UC-10 — Create and Manage Issues
+### UC-11 — Assign Issues
+### UC-12 — Transition Issue Status
+### UC-13 — Collaborate Through Comments
+### UC-14 — Manage Labels
+### UC-15 — Link Related Issues
+### UC-16 — Track Worklogs
+### UC-17 — Manage Sprint
+### UC-18 — Execute Sprint Workflow
+### UC-19 — Search and Filter Issues
+### UC-20 — Enforce Workspace and Project Authorization
+
+For every Use Case, document:
+
+- Use Case ID.
+- Name.
+- Goal.
+- Primary Actor.
+- Supporting Actors.
+- Preconditions.
+- Trigger.
+- Main Success Scenario.
+- Alternative Flows.
+- Exception Flows.
+- Business Rules.
+- Required Permissions.
+- Related APIs.
+- Expected Postconditions.
+- Implementation Status.
+
+Use actual Backend behavior. Clearly distinguish implemented behavior from intended but unsupported behavior.
+
+## 11.2. `docs/JIRA_USER_FLOWS.md`
+
+Document the complete end-user workflows.
+
+Include:
+
+1. Registration → Login → Workspace creation.
+2. Workspace → Add members → Project creation.
+3. Project → Configure → Create Board.
+4. Board → Create Issue → Assign Developer.
+5. Backlog → Sprint planning → Start Sprint.
+6. Developer → Update Issue → Comment → Log Work.
+7. QA → Report Bug → Assign → Verify.
+8. Team → Review progress → Complete Sprint.
+9. Workspace switching.
+10. Unauthorized cross-Workspace access.
+
+Use Mermaid diagrams where appropriate.
+
+Example:
+
+```mermaid
+flowchart TD
+    A[Register Account] --> B[Login]
+    B --> C[Create Workspace]
+    C --> D[Add Members]
+    D --> E[Create Project]
+    E --> F[Create Board]
+    F --> G[Configure Columns]
+    G --> H[Create Issues]
+    H --> I[Assign Issues]
+    I --> J[Plan Sprint]
+    J --> K[Start Sprint]
+    K --> L[Execute Work]
+    L --> M[Complete Sprint]
+```
+
+Include alternate and failure paths where relevant.
+
+## 11.3. `docs/JIRA_DOMAIN_MODEL.md`
+
+Document:
+
+- Entity relationships.
+- Workspace ownership.
+- Workspace membership.
+- Project ownership.
+- Board relationships.
+- Issue relationships.
+- Sprint relationships.
+- Authorization boundaries.
+- Database constraints.
+- Tenant isolation strategy.
+
+Use diagrams and explain actual implementation.
+
+---
+
+# 12. Required Test and Database Reports
+
+## 12.1. `docs/JIRA_E2E_TEST_REPORT.md`
+
+Include:
+
+### Environment
+
+- Backend URL.
+- Test execution date.
+- Database type.
+- Environment.
+- Branch and commit if available.
+
+Never expose passwords, access tokens, refresh tokens, or secrets.
+
+### Test Summary
+
+| Category | Total | Passed | Failed | Blocked | Not Implemented |
+|---|---:|---:|---:|---:|---:|
+| Authentication | | | | | |
+| Workspace | | | | | |
+| Project | | | | | |
+| Board | | | | | |
+| Issue | | | | | |
+| Collaboration | | | | | |
+| Sprint | | | | | |
+| Authorization | | | | | |
+| Database | | | | | |
+
+### Detailed Test Results
+
+| Test ID | Scenario | Endpoint | Method | Expected | Actual | Status |
+|---|---|---|---|---|---|---|
+
+Include relevant request and response summaries, excluding secrets and sensitive credentials.
+
+### Defects
+
+For each defect:
+
+- Description.
+- Root cause.
+- Affected layer.
+- Files changed.
+- Fix implemented.
+- Regression test.
+- Retest result.
+
+### Remaining Issues
+
+Document all unresolved defects and unsupported features.
+
+## 12.2. `docs/JIRA_DATABASE_SEED_REPORT.md`
+
+Include:
+
+### Seed Summary
+
+| Entity | Expected | Created | Verified | Status |
+|---|---:|---:|---:|---|
+| Users | 5+ | | | |
+| Workspaces | 2+ | | | |
+| Workspace Members | | | | |
+| Projects | 3+ | | | |
+| Boards | 3+ | | | |
+| Columns | | | | |
+| Issues | 20+ | | | |
+| Comments | | | | |
+| Labels | | | | |
+| Sprints | 2+ | | | |
+| Worklogs | | | | |
+
+### Actual Entity IDs
+
+Record actual:
+
+- User IDs.
+- Workspace IDs.
+- Project IDs.
+- Board IDs.
+- Sprint IDs.
+- Important Issue IDs and Issue Keys.
+
+### Database Verification
+
+Include:
+
+- Record counts.
+- Relationship checks.
+- Foreign key checks.
+- Orphan checks.
+- Tenant isolation checks.
+- Persistence checks.
+
+### Frontend Login Information
+
+Provide test usernames and safe local test credentials.
+
+Never commit secrets or real user credentials.
+
+If necessary, use a local gitignored credential file.
+
+### Main Frontend Entry Points
+
+Identify:
+
+- Primary Workspace.
+- Primary Project.
+- Primary Scrum Board.
+- Primary Kanban Board.
+- Important Sprint.
+- Example Issues.
+
+---
+
+# 13. Bug Fixing and Validation Policy
+
+When a real API workflow fails:
+
+1. Capture the actual HTTP request.
+2. Capture the HTTP status and response.
+3. Identify the root cause.
+4. Inspect the relevant Controller, DTO, Use Case, Domain, Repository, ORM, Mapper, and Authorization layers.
+5. Fix the actual defect.
+6. Add a regression test.
+7. Re-execute the failing API.
+8. Re-execute dependent workflows.
+9. Verify the database again.
+
+Pay particular attention to:
+
+- Missing Project–Workspace relationship.
+- Missing Workspace authorization.
+- Cross-tenant IDOR.
+- Invalid foreign keys.
+- Incorrect unique constraints.
+- Incorrect DTO validation.
+- Missing response mapper fields.
+- Transaction consistency.
+- Incorrect API response structures.
+- Broken Issue transitions.
+- Invalid Sprint–Issue relationships.
+- Board–Project mismatches.
+- Comment and Worklog access violations.
+- Pagination and filtering defects.
+
+Do not remove security checks to make tests pass.
+
+Do not replace real API execution with mocked responses.
+
+Do not silently change business rules to accommodate a broken implementation.
+
+---
+
+# 14. Definition of Done
+
+The task is complete only when:
+
+- [ ] Backend discovery is complete.
+- [ ] Swagger contracts have been inspected.
+- [ ] Database environment has been verified as safe.
+- [ ] Core Workspace–Project relationships are valid.
+- [ ] Authorization boundaries have been verified.
+- [ ] Test users have been created through real APIs.
+- [ ] Workspaces have been created through real APIs.
+- [ ] Workspace memberships are correct.
+- [ ] Projects are linked to the correct Workspaces.
+- [ ] Boards are linked to the correct Projects.
+- [ ] Issues are linked to the correct Projects.
+- [ ] Comments and Worklogs are linked to real Issues.
+- [ ] Labels and Issue Links are valid.
+- [ ] Sprints and Sprint Issues are linked correctly.
+- [ ] Real authentication flows have been tested.
+- [ ] Real positive API scenarios have been executed.
+- [ ] Real negative API scenarios have been executed.
+- [ ] Cross-Workspace isolation has been verified.
+- [ ] PostgreSQL persistence has been verified.
+- [ ] No unexpected orphan records exist.
+- [ ] Regression tests have been executed.
+- [ ] The realistic dataset remains in the database.
+- [ ] Seed execution is reproducible.
+- [ ] Use Case documentation exists.
+- [ ] User Flow documentation exists.
+- [ ] Domain Model documentation exists.
+- [ ] E2E Test Report exists.
+- [ ] Database Seed Report exists.
+
+Unsupported functionality must be marked `NOT IMPLEMENTED` or `BLOCKED`, never falsely reported as Passed.
+
+---
+
+# 15. Execution Order
+
+Execute in this order:
+
+1. Read repository instructions.
+2. Inspect the Backend and Swagger.
+3. Verify database safety.
+4. Audit core domain relationships.
+5. Fix critical Workspace–Project and authorization blockers.
+6. Create synthetic users.
+7. Create Workspaces.
+8. Create Projects.
+9. Create Boards and configurations.
+10. Create Issues and related resources.
+11. Execute Sprint workflows.
+12. Execute positive and negative API tests.
+13. Verify PostgreSQL persistence and relationships.
+14. Fix discovered defects.
+15. Re-run affected tests.
+16. Generate all required documentation.
+17. Run the seed verification process.
+18. Confirm the database retains the generated data.
+
+Do not stop after generating a plan or scripts.
+
+Do not stop after creating only a subset of data when additional supported APIs can be executed.
+
+If a feature is blocked, document the exact reason and continue with independent workflows.
+
+---
+
+# 16. Final Delivery Message
+
+At the end, provide a concise execution summary containing:
+
+1. Actual number of created records by entity.
+2. Main Workspace and Project IDs.
+3. Main Board and Sprint IDs.
+4. Test user login information.
+5. Total API tests: Passed / Failed / Blocked / Not Implemented.
+6. Number of Backend defects fixed.
+7. PostgreSQL verification results.
+8. Seed script location.
+9. Use Case documentation location.
+10. User Flow documentation location.
+11. Domain Model documentation location.
+12. E2E Test Report location.
+13. Database Seed Report location.
+14. Remaining blockers.
+
+Never claim completion without actual API execution and database verification.
+
+**The final deliverable is a populated PostgreSQL database, a reproducible API-driven seed process, and complete source-controlled documentation of the Jira Clone business workflows and their actual test results.**

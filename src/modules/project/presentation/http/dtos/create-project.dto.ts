@@ -3,6 +3,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   Matches,
 } from 'class-validator';
@@ -36,6 +37,9 @@ export enum DefaultAssignee {
 }
 
 export class CreateProjectDto {
+  @IsUUID()
+  workspaceId: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(20)

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 
 import { NotFoundError } from '../../../../shared/application/errors/not-found.error';
 import { ConflictError } from '../../../../shared/application/errors/conflict.error';
@@ -13,6 +13,10 @@ import {
 } from '../../domain/repositories/project-member.repository';
 import { ProjectMember } from '../../domain/entities/project-member.entity';
 import { ProjectRole } from '../../domain/enums/project-role.enum';
+import {
+  WORKSPACE_MEMBER_REPOSITORY,
+  type WorkspaceMemberRepository,
+} from '../../../workspace/domain/repositories/workspace-member.repository';
 
 import {
   USER_REPOSITORY,
@@ -35,6 +39,9 @@ export class AddProjectMemberUseCase {
     @Inject(USER_REPOSITORY)
     private readonly userRepository: UserRepository,
 
+    @Inject(WORKSPACE_MEMBER_REPOSITORY)
+    private readonly workspaceMemberRepository: WorkspaceMemberRepository,
+
     @Inject(ID_GENERATOR)
     private readonly idGenerator: IdGenerator,
   ) {}
@@ -54,6 +61,17 @@ export class AddProjectMemberUseCase {
 
     if (!user) {
       throw new NotFoundError('User not found.');
+    }
+
+    if (
+      !(await this.workspaceMemberRepository.findByWorkspaceAndUser(
+        project.getWorkspaceId(),
+        input.userId,
+      ))
+    ) {
+      throw new ForbiddenException(
+        'Project members must also belong to the project workspace.',
+      );
     }
 
     const existing = await this.memberRepository.findByProjectAndUser(

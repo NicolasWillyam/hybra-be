@@ -18,6 +18,7 @@ export class IssueCommentUseCase {
 export class IssueLabelUseCase {
   constructor(@Inject(ISSUE_REPOSITORY) private readonly repo:IssueRepository,private readonly issues:IssueUseCase,private readonly access:ProjectAuthorizationService,@Inject(ID_GENERATOR) private readonly ids:IdGenerator){}
   async list(projectId:string,userId:string){await this.access.assertMember(projectId,userId);await this.repo.ensureDefaults(projectId);return this.repo.listLabels(projectId);}
+  async listForIssue(issueId:string,userId:string){const issue=await this.issues.assertMember(issueId,userId);return this.repo.listIssueLabels(issue.getId());}
   async create(input:{projectId:string;userId:string;name:string;color?:string}){await this.access.assertAdmin(input.projectId,input.userId);return this.repo.saveLabel({id:this.ids.generate(),projectId:input.projectId,name:input.name,color:input.color});}
   async update(input:{labelId:string;userId:string;name?:string;color?:string|null}){const label=await this.repo.findLabel(input.labelId);if(!label)throw new NotFoundException('Issue label not found');await this.access.assertAdmin(label.projectId,input.userId);return this.repo.saveLabel({id:label.id,projectId:label.projectId,name:input.name??label.name,color:input.color??label.color});}
   async delete(labelId:string,userId:string){const label=await this.repo.findLabel(labelId);if(!label)throw new NotFoundException('Issue label not found');await this.access.assertAdmin(label.projectId,userId);await this.repo.deleteLabel(label.projectId,labelId);}

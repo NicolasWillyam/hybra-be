@@ -30,6 +30,7 @@ import { UsersModule } from '../user/infrastructure/persistence/users.module';
 import { AuthModule } from '../auth/auth.module';
 import { AuthorizationModule } from '../authorization/infrastructure/authorization.module';
 import { ProjectKeyGeneratorService } from './application/services/project-key-generator.service';
+import { WorkspaceModule } from '../workspace/workspace.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { ProjectKeyGeneratorService } from './application/services/project-key-g
     forwardRef(() => AuthModule),
     forwardRef(() => AuthorizationModule),
     UsersModule,
+    WorkspaceModule,
     SharedModule,
   ],
   controllers: [ProjectController],

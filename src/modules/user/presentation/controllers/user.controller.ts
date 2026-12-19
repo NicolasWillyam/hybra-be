@@ -63,7 +63,6 @@ export class UserController {
     @CurrentUser()
     user: AuthenticatedUser,
   ): Promise<UserResponseDto> {
-    console.log(user);
     const result = await this.getCurrentUserUseCase.execute({
       userId: user.userId,
     });
@@ -154,16 +153,12 @@ export class UserController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ChangePasswordDto,
   ): Promise<void> {
-    try {
-      await this.changePasswordUseCase.execute({
-        userId: user.userId,
-        currentSessionId: user.sessionId,
-        currentPassword: dto.currentPassword,
-        newPassword: dto.newPassword,
-      });
-    } catch (error) {
-      console.log(error);
-    }
+    await this.changePasswordUseCase.execute({
+      userId: user.userId,
+      currentSessionId: user.sessionId,
+      currentPassword: dto.currentPassword,
+      newPassword: dto.newPassword,
+    });
   }
 
   @Delete(':id')

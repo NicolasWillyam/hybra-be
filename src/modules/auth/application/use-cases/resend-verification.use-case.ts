@@ -37,16 +37,12 @@ export class ResendVerificationUseCase {
       repositories.users.findByEmail(input.email.trim().toLowerCase()),
     );
 
-    console.log('user', user);
-
     if (!user || user.isEmailVerified()) {
       return;
     }
 
     const token = this.tokenGenerator.generate();
     const tokenHash = this.tokenGenerator.hash(token);
-
-    console.log(token);
 
     await this.unitOfWork.execute(async (repositories) => {
       await repositories.verificationTokens.revokeActiveByUserIdAndType(

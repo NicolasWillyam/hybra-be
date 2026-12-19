@@ -1,15 +1,14 @@
-import { ConflictError } from '../../../../shared/application/errors/conflict.error';
-import { Injectable, Inject } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, Inject, NotFoundException } from '@nestjs/common';
 
 import { Project } from '../../domain/entities/project.entity';
 import {
   PROJECT_REPOSITORY,
   type ProjectRepository,
 } from '../../domain/repositories/project.repository';
-import {
-  PROJECT_MEMBER_REPOSITORY,
-  type ProjectMemberRepository,
-} from '../../domain/repositories/project-member.repository';
+import { WORKSPACE_REPOSITORY, type WorkspaceRepository } from '../../../workspace/domain/repositories/workspace.repository';
+import { WORKSPACE_MEMBER_REPOSITORY, type WorkspaceMemberRepository } from '../../../workspace/domain/repositories/workspace-member.repository';
+import { WorkspaceRole } from '../../../workspace/domain/enums/workspace-role.enum';
+import { WorkspaceStatus } from '../../../workspace/domain/enums/workspace-status.enum';
 import { ProjectMember } from '../../domain/entities/project-member.entity';
 import { ProjectRole } from '../../domain/enums/project-role.enum';
 import {
@@ -32,8 +31,11 @@ export class CreateProjectUseCase {
     @Inject(PROJECT_REPOSITORY)
     private readonly projectRepository: ProjectRepository,
 
-    @Inject(PROJECT_MEMBER_REPOSITORY)
-    private readonly memberRepository: ProjectMemberRepository,
+    @Inject(WORKSPACE_REPOSITORY)
+    private readonly workspaceRepository: WorkspaceRepository,
+
+    @Inject(WORKSPACE_MEMBER_REPOSITORY)
+    private readonly workspaceMemberRepository: WorkspaceMemberRepository,
 
     @Inject(ID_GENERATOR)
     private readonly idGenerator: IdGenerator,
@@ -42,6 +44,7 @@ export class CreateProjectUseCase {
   ) {}
 
   async execute(input: {
+    workspaceId: string;
     key?: string;
     name: string;
     description?: string;
@@ -55,18 +58,24 @@ export class CreateProjectUseCase {
     avatarUrl?: string;
     creatorId: string;
   }): Promise<{ project: Project }> {
+    const workspace = await this.workspaceRepository.findById(input.workspaceId);
+    if (!workspace || workspace.getStatus() !== WorkspaceStatus.ACTIVE) throw new NotFoundException('Workspace not found.');
+    const workspaceMember = await this.workspaceMemberRepository.findByWorkspaceAndUser(input.workspaceId, input.creatorId);
+    if (!workspaceMember) throw new ForbiddenException('You are not a member of this workspace.');
+    if (workspaceMember.getRole() !== WorkspaceRole.OWNER && workspaceMember.getRole() !== WorkspaceRole.ADMIN) throw new ForbiddenException('You do not have permission to create projects in this workspace.');
+    if (input.leadId && input.leadId !== input.creatorId) throw new ForbiddenException('The project lead must be a project member. Add the member after creating the project.');
+
     const key = input.key?.trim()
       ? input.key.trim().toUpperCase()
-      : await this.projectKeyGenerator.generate(input.name);
+      : await this.projectKeyGenerator.generate(input.name, input.workspaceId);
 
-    console.log(key);
-
-    if (await this.projectRepository.existsByKey(key)) {
-      throw new ConflictError('Project key already exists.');
+    if (await this.projectRepository.existsByWorkspaceAndKey(input.workspaceId, key)) {
+      throw new ConflictException('Project key already exists in this workspace.');
     }
 
     const project = Project.create({
       id: this.idGenerator.generate(),
+      workspaceId: input.workspaceId,
       key,
       name: input.name,
       description: input.description,
@@ -80,34 +89,27 @@ export class CreateProjectUseCase {
       avatarUrl: input.avatarUrl,
     });
 
-    console.log(project);
-
-    try {
-      await this.projectRepository.save(project);
-    } catch (error) {
-      console.log(error);
-    }
-
-    const savedProject = await this.projectRepository.save(project);
-
     const member = ProjectMember.create({
       id: this.idGenerator.generate(),
-      projectId: savedProject.getId(),
+      projectId: project.getId(),
       userId: input.creatorId,
       role: ProjectRole.ADMIN,
     });
 
-    console.log(member);
-
+    let savedProject: Project;
     try {
-      await this.memberRepository.save(member);
+      savedProject = await this.projectRepository.saveWithCreator(project, member);
     } catch (error) {
-      console.log(error);
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new ConflictException('Project key already exists in this workspace.');
+      }
+      throw error;
     }
-
-    await this.memberRepository.save(member);
-
-    console.log('savedProject :', savedProject);
 
     return { project: savedProject };
   }

@@ -17,12 +17,16 @@ import {
 } from '../../../presentation/http/dtos/create-project.dto';
 
 @Entity('projects')
-@Index('uq_projects_key', ['key'], { unique: true })
+@Index('uq_projects_workspace_key', ['workspaceId', 'key'], { unique: true })
+@Index('idx_projects_workspace_id', ['workspaceId'])
 @Index('idx_projects_status', ['status'])
 @Index('idx_projects_created_at', ['createdAt'])
 export class ProjectOrmEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
+
+  @Column({ name: 'workspace_id', type: 'uuid', nullable: true })
+  workspaceId: string | null;
 
   @Column({
     type: 'varchar',

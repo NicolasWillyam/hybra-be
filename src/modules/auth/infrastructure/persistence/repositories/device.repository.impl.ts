@@ -104,21 +104,8 @@ export class DeviceRepositoryImpl implements DeviceRepository {
 
   async save(device: Device): Promise<Device> {
     const entity = DeviceMapper.toOrm(device);
-
-    try {
-      const savedEntity = await this.repository.save(entity);
-
-      return DeviceMapper.toDomain(savedEntity);
-    } catch (error) {
-      console.error('SAVE DEVICE ERROR:', error);
-
-      if (error instanceof Error) {
-        console.error('Message:', error.message);
-        console.error('Stack:', error.stack);
-      }
-
-      throw error;
-    }
+    const savedEntity = await this.repository.save(entity);
+    return DeviceMapper.toDomain(savedEntity);
   }
 
   async delete(id: string): Promise<void> {

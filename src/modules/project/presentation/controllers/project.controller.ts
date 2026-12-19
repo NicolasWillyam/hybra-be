@@ -36,6 +36,7 @@ import {
   UpdateProjectMemberDto,
 } from '../http/dtos/project-member.dto';
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
+import { ProjectAuthorizationService } from '../../application/services/project-authorization.service';
 
 @Controller('projects')
 @UseGuards(JwtAuthGuard, PermissionGuard)
@@ -52,6 +53,7 @@ export class ProjectController {
     private readonly addProjectMemberUseCase: AddProjectMemberUseCase,
     private readonly updateProjectMemberUseCase: UpdateProjectMemberUseCase,
     private readonly removeProjectMemberUseCase: RemoveProjectMemberUseCase,
+    private readonly projectAuthorization: ProjectAuthorizationService,
   ) {}
 
   @Post()
@@ -65,14 +67,7 @@ export class ProjectController {
       creatorId: user.userId,
     });
 
-    try {
-      const response = ProjectResponse.fromDomain(result.project);
-
-      return response;
-    } catch (error) {
-      console.error('[ProjectResponse.fromDomain ERROR]', error);
-      throw error;
-    }
+    return ProjectResponse.fromDomain(result.project);
   }
 
   @Get()
@@ -80,8 +75,8 @@ export class ProjectController {
   async findMany(
     @Query('offset') offset = '0',
     @Query('limit') limit = '20',
+    @CurrentUser() user: AuthenticatedUser,
     @Query('search') search?: string,
-    @CurrentUser() user?: AuthenticatedUser,
   ) {
     const result = await this.listProjectsUseCase.execute({
       offset: Math.max(0, Number(offset) || 0),
@@ -98,7 +93,8 @@ export class ProjectController {
 
   @Get(':id')
   @RequirePermission('projects.read')
-  async findById(@Param('id', ParseUUIDPipe) id: string) {
+  async findById(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.projectAuthorization.assertMember(id, user.userId);
     const { project } = await this.getProjectByIdUseCase.execute(id);
 
     return ProjectResponse.fromDomain(project);
@@ -109,7 +105,9 @@ export class ProjectController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateProjectDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.projectAuthorization.assertAdmin(id, user.userId);
     const { project } = await this.updateProjectUseCase.execute(id, dto);
 
     return ProjectResponse.fromDomain(project);
@@ -117,7 +115,8 @@ export class ProjectController {
 
   @Post(':id/archive')
   @RequirePermission('projects.update')
-  async archive(@Param('id', ParseUUIDPipe) id: string) {
+  async archive(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.projectAuthorization.assertAdmin(id, user.userId);
     await this.archiveProjectUseCase.execute(id);
 
     return { message: 'Project archived successfully.' };
@@ -125,7 +124,8 @@ export class ProjectController {
 
   @Post(':id/restore')
   @RequirePermission('projects.update')
-  async restore(@Param('id', ParseUUIDPipe) id: string) {
+  async restore(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: AuthenticatedUser) {
+    await this.projectAuthorization.assertAdmin(id, user.userId, true);
     const { project } = await this.restoreProjectUseCase.execute(id);
 
     return ProjectResponse.fromDomain(project);
@@ -136,7 +136,9 @@ export class ProjectController {
   async addMember(
     @Param('id', ParseUUIDPipe) projectId: string,
     @Body() dto: AddProjectMemberDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.projectAuthorization.assertAdmin(projectId, user.userId);
     const result = await this.addProjectMemberUseCase.execute({
       projectId,
       userId: dto.userId,
@@ -152,7 +154,9 @@ export class ProjectController {
     @Param('id', ParseUUIDPipe) projectId: string,
     @Param('userId', ParseUUIDPipe) userId: string,
     @Body() dto: UpdateProjectMemberDto,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.projectAuthorization.assertAdmin(projectId, user.userId);
     const result = await this.updateProjectMemberUseCase.execute({
       projectId,
       userId,
@@ -167,7 +171,9 @@ export class ProjectController {
   async removeMember(
     @Param('id', ParseUUIDPipe) projectId: string,
     @Param('userId', ParseUUIDPipe) userId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
+    await this.projectAuthorization.assertAdmin(projectId, user.userId);
     await this.removeProjectMemberUseCase.execute(projectId, userId);
 
     return { message: 'Project member removed successfully.' };

@@ -5,6 +5,8 @@ import { ProjectStatus } from '../../../domain/enums/project-status.enum';
 import { ProjectRepository } from '../../../domain/repositories/project.repository';
 import { ProjectOrmEntity } from '../entities/project.orm-entity';
 import { ProjectMapper } from '../mappers/project.mapper';
+import { ProjectMemberMapper } from '../mappers/project-member.mapper';
+import { ProjectMemberOrmEntity } from '../entities/project-member.orm-entity';
 
 export class ProjectRepositoryImpl implements ProjectRepository {
   constructor(private readonly repository: Repository<ProjectOrmEntity>) {}
@@ -52,6 +54,12 @@ export class ProjectRepositoryImpl implements ProjectRepository {
         'member.project_id = project.id AND member.user_id = :userId',
         { userId: input.userId },
       );
+      query.innerJoin(
+        'workspace_members',
+        'workspace_member',
+        'workspace_member.workspace_id = project.workspace_id AND workspace_member.user_id = :userId',
+        { userId: input.userId },
+      );
     }
 
     const [entities, total] = await query.getManyAndCount();
@@ -66,10 +74,24 @@ export class ProjectRepositoryImpl implements ProjectRepository {
     return (await this.repository.count({ where: { key } })) > 0;
   }
 
+  async existsByWorkspaceAndKey(workspaceId: string, key: string): Promise<boolean> {
+    return (await this.repository.count({ where: { workspaceId, key } })) > 0;
+  }
+
   async save(project: Project): Promise<Project> {
     const entity = ProjectMapper.toOrm(project);
     const saved = await this.repository.save(entity);
     return ProjectMapper.toDomain(saved);
+  }
+
+  async saveWithCreator(project: Project, creator: import('../../../domain/entities/project-member.entity').ProjectMember): Promise<Project> {
+    return this.repository.manager.transaction(async (manager) => {
+      const projects = manager.getRepository(ProjectOrmEntity);
+      const members = manager.getRepository(ProjectMemberOrmEntity);
+      const saved = await projects.save(ProjectMapper.toOrm(project));
+      await members.save(ProjectMemberMapper.toOrm(creator));
+      return ProjectMapper.toDomain(saved);
+    });
   }
 
   async delete(id: string): Promise<void> {

@@ -97,11 +97,7 @@ export class LoginUseCase {
     const email = input.email.trim().toLowerCase();
     const ipAddress = input.ipAddress ?? undefined;
 
-    console.log(email, ipAddress);
-
     const security = await this.loginSecurityService.check(email, ipAddress);
-
-    console.log(security);
 
     if (security.blocked) {
       await this.recordAttempt({
@@ -117,8 +113,6 @@ export class LoginUseCase {
     }
 
     const user = await this.findUser(email);
-
-    console.log(user);
 
     if (!user) {
       await this.recordAttempt({

@@ -178,6 +178,10 @@ export async function seedAuthorization(dataSource: DataSource): Promise<void> {
     'sessions.read',
     'projects.create',
     'projects.read',
+    // Project-level authorization still checks membership/admin before these
+    // writes; global RBAC must allow Workspace/Project owners to reach it.
+    'projects.update',
+    'projects.manage_members',
     'boards.read','boards.create','boards.update',
     'issues.read','issues.create','issues.update','issues.transition',
     'issues.comments.create','issues.comments.update','issues.comments.delete',

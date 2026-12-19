@@ -5,6 +5,7 @@ export class ProjectMapper {
   static toDomain(entity: ProjectOrmEntity): Project {
     return Project.reconstitute({
       id: entity.id,
+      workspaceId: entity.workspaceId ?? '',
       key: entity.key,
       name: entity.name,
       description: entity.description,
@@ -29,6 +30,7 @@ export class ProjectMapper {
     const entity = new ProjectOrmEntity();
 
     entity.id = project.getId();
+    entity.workspaceId = project.getWorkspaceId();
     entity.key = project.getKey();
     entity.name = project.getName();
     entity.description = project.getDescription() ?? null;

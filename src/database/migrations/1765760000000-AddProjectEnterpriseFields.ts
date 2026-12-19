@@ -2,6 +2,12 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class AddProjectEnterpriseFields1765760000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
+    // This historical migration sorts before CreateProjectTables. Keep it
+    // harmless on a fresh database; the forward repair migration adds these
+    // fields after projects exists.
+    const projectsExist = await queryRunner.hasTable('projects');
+    if (!projectsExist) return;
+
     await queryRunner.query(`
       ALTER TABLE projects
       ADD COLUMN project_type_key VARCHAR(50),

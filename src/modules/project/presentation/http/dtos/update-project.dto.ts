@@ -1,4 +1,5 @@
-import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { IsOptional, IsString, IsUUID, MaxLength, IsEnum } from 'class-validator';
+import { ProjectTypeKey } from './create-project.dto';
 
 export class UpdateProjectDto {
   @IsOptional()
@@ -12,7 +13,8 @@ export class UpdateProjectDto {
 
   @IsOptional()
   @IsString()
-  projectType?: string;
+  @IsEnum(ProjectTypeKey)
+  projectTypeKey?: ProjectTypeKey;
 
   @IsOptional()
   @IsUUID()

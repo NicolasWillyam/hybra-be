@@ -32,7 +32,7 @@ export class IssuePriorityOrmEntity {
 }
 @Entity('issues')
 @Index('uq_issues_project_number', ['projectId', 'issueNumber'], { unique: true })
-@Index('uq_issues_issue_key', ['issueKey'], { unique: true })
+@Index('uq_issues_project_key', ['projectId', 'issueKey'], { unique: true })
 @Index('idx_issues_project_status', ['projectId', 'statusId'])
 export class IssueOrmEntity {
   @PrimaryGeneratedColumn('uuid') id: string; @Column({ name: 'project_id', type: 'uuid' }) projectId: string;

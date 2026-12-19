@@ -10,7 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../../auth/presentation/http/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../../../auth/presentation/http/guards/jwt-auth-guard';
 import type { AuthenticatedUser } from '../../../auth/application/types/authenticated-user';
@@ -35,6 +35,7 @@ import {
   IssueWorklogDto,
   UpdateIssueWorklogDto,
 } from '../dto/issue.dto';
+import { IssueLabelResponseDto } from '../dto/issue-label-response.dto';
 
 @ApiTags('Issues')
 @ApiBearerAuth()
@@ -188,6 +189,14 @@ export class IssueController {
     @CurrentUser() user: AuthenticatedUser,
   ) {
     return this.labels.list(projectId, user.userId);
+  }
+  @Get('issues/:issueId/labels')
+  @ApiOkResponse({ type: IssueLabelResponseDto, isArray: true })
+  listIssueLabels(
+    @Param('issueId', ParseUUIDPipe) issueId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.labels.listForIssue(issueId, user.userId);
   }
   @Patch('labels/:labelId') updateLabel(
     @Param('labelId', ParseUUIDPipe) labelId: string,

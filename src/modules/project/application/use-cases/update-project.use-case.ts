@@ -5,12 +5,14 @@ import {
   PROJECT_REPOSITORY,
   type ProjectRepository,
 } from '../../domain/repositories/project.repository';
+import { ProjectAuthorizationService } from '../services/project-authorization.service';
 
 @Injectable()
 export class UpdateProjectUseCase {
   constructor(
     @Inject(PROJECT_REPOSITORY)
     private readonly projectRepository: ProjectRepository,
+    private readonly projectAuthorization: ProjectAuthorizationService,
   ) {}
 
   async execute(
@@ -18,7 +20,7 @@ export class UpdateProjectUseCase {
     input: {
       name?: string;
       description?: string | null;
-      projectType?: string;
+      projectTypeKey?: import('../../presentation/http/dtos/create-project.dto').ProjectTypeKey;
       leadId?: string | null;
       url?: string | null;
       avatarUrl?: string | null;
@@ -28,6 +30,10 @@ export class UpdateProjectUseCase {
 
     if (!project) {
       throw new NotFoundError('Project not found.');
+    }
+
+    if (input.leadId) {
+      await this.projectAuthorization.assertMember(id, input.leadId);
     }
 
     project.update(input);

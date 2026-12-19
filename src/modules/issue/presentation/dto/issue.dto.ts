@@ -1,4 +1,6 @@
 import { IsBoolean, IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IssueTypeCategory } from '../../domain/enums/issue-type-category.enum';
 import { IssueStatusCategory } from '../../domain/enums/issue-status-category.enum';
 import { IssueLinkType } from '../../domain/enums/issue-link-type.enum';
@@ -18,10 +20,20 @@ export class UpdateIssueDto {
   @IsOptional() @IsDateString() dueDate?: string | null; @IsOptional() @Min(0) @Max(100000) storyPoints?: number | null; @IsOptional() @IsInt() @Min(0) estimateSeconds?: number | null;
 }
 export class ListIssuesDto {
-  @IsOptional() @IsInt() @Min(0) offset = 0; @IsOptional() @IsInt() @Min(1) @Max(100) limit = 20;
-  @IsOptional() @IsString() search?: string; @IsOptional() @IsUUID() statusId?: string; @IsOptional() @IsUUID() assigneeId?: string; @IsOptional() @IsUUID() reporterId?: string;
-  @IsOptional() @IsUUID() filterId?: string;
+  @ApiPropertyOptional({ type: Number, minimum: 0, default: 0 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) offset = 0;
+
+  @ApiPropertyOptional({ type: Number, minimum: 1, maximum: 100, default: 20 })
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit = 20;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() search?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() statusId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() assigneeId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() reporterId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() filterId?: string;
+  @ApiPropertyOptional({ enum: ['createdAt', 'updatedAt', 'issueNumber'] })
   @IsOptional() @IsIn(['createdAt','updatedAt','issueNumber']) sort?: 'createdAt'|'updatedAt'|'issueNumber';
+  @ApiPropertyOptional({ enum: ['ASC', 'DESC'] })
   @IsOptional() @IsIn(['ASC','DESC']) direction?: 'ASC'|'DESC';
 }
 export class TransitionIssueDto { @IsUUID() statusId: string; }

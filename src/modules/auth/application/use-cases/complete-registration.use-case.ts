@@ -58,15 +58,10 @@ export class CompleteRegistrationUseCase {
   async execute(
     input: CompleteRegistrationInput,
   ): Promise<CompleteRegistrationOutput> {
-    console.log('check');
     const ticketHash = this.otpHasher.hash(input.registrationTicket);
-
-    console.log('ticketHash: ', ticketHash);
 
     const challenge =
       await this.challengeRepository.findByTicketHash(ticketHash);
-
-    console.log('challenge: ', challenge);
 
     const now = new Date();
 
@@ -80,9 +75,6 @@ export class CompleteRegistrationUseCase {
         'Registration ticket is invalid or expired',
       );
     }
-
-    console.log('RAW INPUT:', input.username);
-    console.log('NORMALIZED INPUT:', input.username?.trim());
 
     const email = challenge.email;
     const username = input.username?.trim() || undefined;
@@ -111,7 +103,6 @@ export class CompleteRegistrationUseCase {
       passwordHash,
     });
 
-    console.log('DOMAIN USERNAME:', user.getUsername());
     user.verifyEmail();
 
     const savedUser = await this.userRepository.save(user);

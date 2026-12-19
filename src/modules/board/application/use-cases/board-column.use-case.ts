@@ -7,6 +7,10 @@ import { BoardUseCase } from './board.use-case';
 @Injectable()
 export class BoardColumnUseCase {
   constructor(@Inject(BOARD_REPOSITORY) private readonly boards: BoardRepository, private readonly boardAccess: BoardUseCase, @Inject(ID_GENERATOR) private readonly ids: IdGenerator) {}
+  async list(boardId: string, userId: string) {
+    await this.boardAccess.assertBoardMember(boardId, userId);
+    return this.boards.listColumns(boardId);
+  }
   async create(input: { boardId: string; userId: string; name: string; statusId: string; position?: number }) {
     const board = await this.boardAccess.assertBoardAdmin(input.boardId, input.userId);
     if (!(await this.boards.statusBelongsToProject(input.statusId, board.getProjectId()))) throw new BadRequestException('Issue status must belong to the board project');

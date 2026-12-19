@@ -9,6 +9,7 @@ import { ProjectStatus } from '../enums/project-status.enum';
 
 export interface ProjectProps {
   id: string;
+  workspaceId: string;
   key: string;
   name: string;
   description?: string | null;
@@ -50,6 +51,10 @@ export class Project {
 
   getId(): string {
     return this.props.id;
+  }
+
+  getWorkspaceId(): string {
+    return this.props.workspaceId;
   }
 
   getKey(): string {
