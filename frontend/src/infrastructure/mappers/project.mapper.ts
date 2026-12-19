@@ -2,6 +2,7 @@ import { Project } from "@/domain/entities/project.entity";
 
 export interface ProjectApiItem {
   id: string;
+  workspaceId?: string | null;
   key: string;
   name: string;
   description?: string | null;
@@ -29,6 +30,7 @@ export class ProjectMapper {
   static toDomain(raw: ProjectApiItem): Project {
     return {
       id: raw.id,
+      workspaceId: raw.workspaceId ?? undefined,
       key: raw.key,
       name: raw.name,
       description: raw.description ?? undefined,

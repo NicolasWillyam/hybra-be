@@ -9,12 +9,9 @@ export function ProjectWorkspaceBlocked() {
         <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-amber-100 text-amber-800">
           <ShieldAlert className="h-5 w-5" />
         </span>
-        <h1 className="mt-4 text-xl font-semibold text-slate-900">Project workspace access is unavailable</h1>
+        <h1 className="mt-4 text-xl font-semibold text-slate-900">Workspace access cannot be confirmed</h1>
         <p className="mt-2 text-sm leading-6 text-slate-700">
-          The backend Project, Board, and Sprint records do not identify a workspace. Although their APIs check project membership, they cannot prove that these resources belong to the selected workspace. Project, issue, board, and sprint views stay unavailable until the backend can enforce workspace isolation.
-        </p>
-        <p className="mt-2 text-sm leading-6 text-slate-700">
-          The Projects directory remains a read-only list of projects returned by the backend&apos;s current-user membership filter. It is not a list for the active workspace.
+          This Project is not linked to an active Workspace you can access. HYBRA only opens Project, Issue, Board, and Sprint data after Workspace ownership and membership are confirmed.
         </p>
         <Link href="/projects" className={buttonVariants({ variant: "outline", className: "mt-5" })}>
           <ArrowLeft className="h-4 w-4" />

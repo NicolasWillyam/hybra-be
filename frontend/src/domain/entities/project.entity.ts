@@ -1,5 +1,6 @@
 export interface Project {
   id: string;
+  workspaceId?: string;
   key: string;
   name: string;
   description?: string;

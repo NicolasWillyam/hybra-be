@@ -171,7 +171,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
               href={WORKS_PATH}
               className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100"
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded bg-[#2684FF] text-white shadow-xs">
+              <span className="flex h-5 w-5 items-center justify-center rounded bg-brand text-white shadow-xs">
                 <Sparkles className="h-3.5 w-3.5" />
               </span>
               <span className="tracking-tight">Hybra</span>
@@ -193,7 +193,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                           buttonVariants({ variant: "ghost", size: "sm" }),
                           "h-8 rounded-r-none px-2.5 text-[13px] font-medium transition-all duration-150 hover:bg-slate-100",
                           isActive
-                            ? "font-semibold text-[#0052CC]"
+                            ? "font-semibold text-brand"
                             : "text-slate-600 hover:text-slate-900",
                         )}
                       >
@@ -208,8 +208,8 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                             size="icon"
                             aria-label={`${label} quick menu`}
                             className={cn(
-                              "-ml-1 h-8 w-6 rounded-l-none px-0 text-slate-500 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 data-[state=open]:bg-blue-50 data-[state=open]:text-[#0052CC]",
-                              isActive && "text-[#0052CC]",
+                              "-ml-1 h-8 w-6 rounded-l-none px-0 text-slate-500 transition-all duration-150 hover:bg-slate-100 hover:text-slate-900 data-[state=open]:bg-brand-subtle data-[state=open]:text-brand",
+                              isActive && "text-brand",
                             )}
                           />
                         }
@@ -264,7 +264,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                   <Button
                     type="button"
                     size="sm"
-                    className="ml-1.5 h-8 gap-1 rounded-[3px] bg-[#0052CC] px-3 text-[13px] font-semibold text-white shadow-xs transition-all duration-150 hover:bg-[#0747A6] active:scale-[0.98]"
+                    className="ml-1.5 h-8 gap-1 rounded-[3px] bg-brand px-3 text-[13px] font-semibold text-white shadow-xs transition-all duration-150 hover:bg-brand-hover active:scale-[0.98]"
                   />
                 }
               >
@@ -444,7 +444,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                         {primaryRole ? (
                           <Badge
                             variant="secondary"
-                            className="rounded-[3px] bg-[#E9F2FF] px-1.5 py-0 text-[10px] font-semibold text-[#0052CC]"
+                            className="rounded-[3px] bg-brand-subtle px-1.5 py-0 text-[10px] font-semibold text-brand"
                           >
                             {primaryRole}
                           </Badge>
@@ -539,7 +539,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 flex-1">
           <aside
             className={cn(
-              "group/sidebar relative flex shrink-0 flex-col justify-between border-r border-slate-200 bg-[#FAFBFC] transition-all duration-200 ease-in-out",
+              "group/sidebar relative flex shrink-0 flex-col justify-between border-r border-border bg-canvas-subtle transition-all duration-200 ease-in-out",
               sidebarOpen ? "w-60" : "w-0 overflow-hidden border-r-0",
             )}
           >
@@ -596,7 +596,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
                         className={cn(
                           "flex items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-[13px] font-medium transition-all duration-150",
                           isActive
-                            ? "bg-[#E9F2FF] font-semibold text-[#0052CC]"
+                            ? "bg-brand-subtle font-semibold text-brand"
                             : "text-slate-700 hover:bg-slate-200/60 hover:text-slate-900",
                         )}
                       >
