@@ -85,8 +85,9 @@ export class HttpAuthRepository implements AuthRepository {
     const dto = await this.http.get<UserDto>("/users/me");
     let profile: UserProfileDto | null = null;
     try {
-      // profile = await this.http.get<UserProfileDto>(`/users/${dto.id}/profile`);
-      profile = null;
+      profile = await this.http.get<UserProfileDto>(
+        `/users/${encodeURIComponent(dto.id)}/profile`,
+      );
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 404) {
         throw error;

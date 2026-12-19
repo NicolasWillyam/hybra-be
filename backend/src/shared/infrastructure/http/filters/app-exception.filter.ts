@@ -15,6 +15,7 @@ import { InvalidRefreshTokenError } from '../../../application/errors/invalid-re
 import { InvalidCredentialsError } from '../../../application/errors/invalid-credentials.error';
 import { ForbiddenError } from '../../../application/errors/forbidden.error';
 import { UserNotFoundError } from '../../../../modules/user/application/errors/user-not-found.error';
+import { UserProfileNotFoundError } from '../../../../modules/user/application/errors/user-profile-not-found.error';
 import { TooManyLoginAttemptsError } from '../../../../modules/auth/application/errors/too-many-login-attempts.error';
 import { ApiKeyNotFoundError } from '../../../../modules/auth/application/errors/api-key-not-found.error';
 import { InvalidApiKeyError } from '../../../../modules/auth/application/errors/invalid-api-key.error';
@@ -40,6 +41,17 @@ export class AppExceptionFilter implements ExceptionFilter {
     }
 
     if (exception instanceof ApiKeyNotFoundError) {
+      response.status(HttpStatus.NOT_FOUND).json({
+        statusCode: HttpStatus.NOT_FOUND,
+        code: exception.code,
+        message: exception.message,
+        timestamp: new Date().toISOString(),
+      });
+
+      return;
+    }
+
+    if (exception instanceof UserProfileNotFoundError) {
       response.status(HttpStatus.NOT_FOUND).json({
         statusCode: HttpStatus.NOT_FOUND,
         code: exception.code,

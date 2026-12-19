@@ -69,7 +69,7 @@ The Phase 5 API E2E and database verifier also passed; see the E2E report for de
 ## 10. Next Engineering Actions
 
 1. Verify actual Resend delivery with a controlled test recipient; do not use real user addresses for this smoke test.
-2. Verify profile fetch/update behavior from auth context and profile settings, including refresh after save.
+2. Run browser verification for the profile settings flow, including auth-context refresh after save.
 3. Resolve the frontend Button filename casing collision and UI type/lint errors, including the missing `Input` import.
 4. Run the frontend build and browser E2E in an isolated browser environment after resolving the existing Next.js dev lock.
 5. Continue the incomplete Issue editor, collaboration, and Sprint UI workflows.
@@ -82,8 +82,18 @@ An isolated API run against `jira_e2e_codex_phase5r2_20261219` observed `POST /a
 
 Follow-up validation: backend build passed; backend lint passed with existing warnings; all 9 backend unit suites and 25 tests passed. External provider delivery remains unverified.
 
+## Profile Integration Follow-up — 2026-12-20
+
+Aligned the Profile settings screen with the backend's actual profile DTO (`firstName`, `lastName`, `displayName`, `avatarUrl`, `phone`, `timezone`, `locale`, `dateOfBirth`). Removed unsupported job, department, location, biography, and visibility controls rather than implying those fields persist. The settings hook now loads `GET /users/me` plus `GET /users/:id/profile`, treats only a profile 404 as optional, PATCHes supported fields, and reports account-summary refresh failures. Restored profile enrichment in the auth repository and narrowed optional-profile error handling to 404.
+
+Backend findings and fix: missing profiles returned HTTP 500 because `UserProfileNotFoundError` was not mapped by the global exception filter. It now returns 404. An authorized profile PATCH creates the profile record if absent, after the existing self/privileged-user authorization check.
+
+Isolated API validation against `jira_e2e_codex_phase5r2_20261219`: login and `GET /users/me` succeeded; the fixture had no profile and `GET /users/:id/profile` returned 404; `PATCH /users/:id/profile` returned 200; a subsequent GET returned 200 with the persisted `E2E Profile Verified` display name. Browser refresh/UI validation remains outstanding, so PROFILE-01 is implemented but not fully verified.
+
+Checks for this follow-up: backend build passed; backend lint exited successfully with pre-existing warnings; backend unit tests passed (9 suites, 25 tests); focused ESLint passed for the four changed frontend files; `git diff --check` passed. The full frontend `tsc --noEmit` run still fails on the existing casing collision and unrelated component/type errors; filtered output showed no diagnostics for changed profile files. Browser E2E remains unverified.
+
 ## Phase 7 — Documentation and Final Delivery
 
 Created root product overview, use-case, user-flow, domain-model, and API-contract documents. Updated the root README document index, repository and integration audits, requirements traceability, and backend profile documentation to match current controller/use-case source. Product-facing README/audit headings now use HYBRA identity; technical filenames and test database identifiers are retained for compatibility. See the linked root references in the [README documentation index](../README.md#15-documentation).
 
-The final documentation records verified backend behavior separately from frontend behavior that still lacks browser execution. Current uncommitted auth/profile repository changes in the shared worktree remain unverified.
+The final documentation records verified backend behavior separately from frontend behavior that still lacks browser execution. The profile backend persistence journey passed against the isolated E2E database; the profile UI/auth-context flow still needs browser verification.

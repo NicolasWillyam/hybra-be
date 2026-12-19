@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import {
   USER_PROFILE_REPOSITORY,
   type UserProfileRepository,
 } from '../../domain/repositories/user-profile.repository';
 import { UserProfile } from '../../domain/entities/user-profile.entity';
-import { UserProfileNotFoundError } from '../errors/user-profile-not-found.error';
 import { UserAuthorizationService } from '../services/user-authorization.service';
 import { ForbiddenError } from '../../../../shared/application/errors/forbidden.error';
 
@@ -37,12 +37,15 @@ export class UpdateUserProfileUseCase {
       throw new ForbiddenError();
     }
 
-    const profile = await this.userProfileRepository.findByUserId(
+    let profile = await this.userProfileRepository.findByUserId(
       input.targetUserId,
     );
 
     if (!profile) {
-      throw new UserProfileNotFoundError();
+      profile = UserProfile.create({
+        id: randomUUID(),
+        userId: input.targetUserId,
+      });
     }
 
     profile.updateProfile({

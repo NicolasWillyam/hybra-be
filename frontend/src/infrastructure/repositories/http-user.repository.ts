@@ -14,6 +14,7 @@ import type {
 } from "@/infrastructure/mappers/user.mapper";
 import { UserMapper } from "@/infrastructure/mappers/user.mapper";
 import { BaseApiRepository } from "./base-api.client";
+import { ApiError } from "../http/http-client";
 
 interface UserListResponseDto {
   items: UserDto[];
@@ -73,7 +74,10 @@ export class HttpUserRepository
       `/users/${encodeURIComponent(id)}/profile`,
       input,
     );
-    const user = await this.get<UserDto>(`/users/${encodeURIComponent(id)}`);
+    const currentUser = await this.get<UserDto>("/users/me");
+    const user = currentUser.id === id
+      ? currentUser
+      : await this.get<UserDto>(`/users/${encodeURIComponent(id)}`);
     return UserMapper.toDomain(user, profile);
   }
 
@@ -98,7 +102,8 @@ export class HttpUserRepository
       profile = await this.get<UserProfileDto>(
         `/users/${encodeURIComponent(user.id)}/profile`,
       );
-    } catch {
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 404) throw error;
       // The user DTO remains usable when no optional profile record exists.
     }
     return UserMapper.toDomain(user, profile);
